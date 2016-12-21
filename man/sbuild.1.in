@@ -102,6 +102,7 @@ sbuild \- build debian packages from source
 .RB [ \-\-autopkgtest\-virt\-server\-opts=\fIoptions\fP ]
 .RB [ \-\-purge\-extra\-packages\fP ]
 .RB [ \-\-bd\-uninstallable\-explainer=\fIdose3|apt\fP ]
+.RB [ \-\-rebuild\-and\-verify=\fIbuildinfo\fP ]
 .RB [ PACKAGE [ .dsc ]]
 .SH DESCRIPTION
 \fBsbuild\fR rebuilds Debian binary packages from the corresponding Debian
@@ -1112,6 +1113,9 @@ finds one. This command line option sets the \fBBD_UNINSTALLABLE_EXPLAINER\fP
 configuration variable. See
 .BR sbuild.conf (5)
 for more information.
+.TP
+.BR \-\-rebuild\-and\-verify=\fIbuildinfo\fP
+
 .SH BUILD ARTIFACTS
 Sbuild is meant to be used to build architecture specific binary packages from
 a given source package. In addition, sbuild is also able to generate

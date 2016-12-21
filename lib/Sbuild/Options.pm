@@ -40,7 +40,7 @@ sub set_options {
     my $self = shift;
 
     my ($opt_arch_all, $opt_no_arch_all);
-    my ($opt_build_arch, $opt_host_arch, $opt_arch);
+    my ($opt_build, $opt_host, $opt_arch);
     my ($opt_arch_any, $opt_no_arch_any);
     my ($opt_source, $opt_no_source);
     my ($opt_apt_clean, $opt_no_apt_clean, $opt_apt_update, $opt_no_apt_update,
@@ -51,44 +51,59 @@ sub set_options {
     my ($opt_run_lintian, $opt_no_run_lintian);
     my ($opt_run_piuparts, $opt_no_run_piuparts);
     my ($opt_run_autopkgtest, $opt_no_run_autopkgtest);
+    my ($opt_rebuild_and_verify, $opt_extra_repository, $opt_dist, $opt_profiles);
+    my ($opt_add_depends, $opt_add_depends_arch, $opt_add_depends_indep);
+    my ($opt_append_to_version, $opt_make_binnmu, $opt_binnmu);
 
     $self->add_options("arch=s" => sub {
 			   if (defined $opt_arch && $opt_arch ne $_[1]) {
 			       die "cannot specify differing --arch multiple times";
 			   }
-			   if (defined $opt_build_arch && $opt_build_arch ne $_[1]) {
+			   if (defined $opt_build && $opt_build ne $_[1]) {
 			       die "cannot specify --arch together with differing --build-arch";
 			   }
-			   if (defined $opt_host_arch && $opt_host_arch ne $_[1]) {
+			   if (defined $opt_host && $opt_host ne $_[1]) {
 			       die "cannot specify --arch together with differing --host-arch";
+			   }
+			   if ($opt_rebuild_and_verify) {
+			       die "--arch cannot be used together with --rebuild-and-verify";
 			   }
 			   $self->set_conf('HOST_ARCH', $_[1]);
 			   $self->set_conf('BUILD_ARCH', $_[1]);
 			   $opt_arch = $_[1];
 		       },
 		       "build=s" => sub {
-			   if (defined $opt_build_arch && $opt_build_arch ne $_[1]) {
+			   if (defined $opt_build && $opt_build ne $_[1]) {
 			       die "cannot specify differing --build-arch multiple times";
 			   }
 			   if (defined $opt_arch && $opt_arch ne $_[1]) {
 			       die "cannot specify --build-arch together with differing --arch";
 			   }
+			   if ($opt_rebuild_and_verify) {
+			       die "--build cannot be used together with --rebuild-and-verify";
+			   }
 			   $self->set_conf('BUILD_ARCH', $_[1]);
-			   $opt_build_arch = $_[1];
+			   $opt_build = $_[1];
 		       },
 		       "host=s" => sub {
-			   if (defined $opt_host_arch && $opt_host_arch ne $_[1]) {
+			   if (defined $opt_host && $opt_host ne $_[1]) {
 			       die "cannot specify differing --host-arch multiple times";
 			   }
 			   if (defined $opt_arch && $opt_arch ne $_[1]) {
 			       die "cannot specify --host-arch together with differing --arch";
 			   }
+			   if ($opt_rebuild_and_verify) {
+			       die "--host cannot be used together with --rebuild-and-verify";
+			   }
 			   $self->set_conf('HOST_ARCH', $_[1]);
-			   $opt_host_arch = $_[1];
+			   $opt_host = $_[1];
 		       },
 		       "A|arch-all" => sub {
 			   if ($opt_no_arch_all) {
 			       die "--arch-all cannot be used together with --no-arch-all";
+			   }
+			   if ($opt_rebuild_and_verify) {
+			       die "--arch-all cannot be used together with --rebuild-and-verify";
 			   }
 			   $self->set_conf('BUILD_ARCH_ALL', 1);
 			   $opt_arch_all = 1;
@@ -97,12 +112,18 @@ sub set_options {
 			   if ($opt_arch_all) {
 			       die "--no-arch-all cannot be used together with --arch-all";
 			   }
+			   if ($opt_rebuild_and_verify) {
+			       die "--no-arch-all cannot be used together with --rebuild-and-verify";
+			   }
 			   $self->set_conf('BUILD_ARCH_ALL', 0);
 			   $opt_no_arch_all = 1;
 		       },
 		       "arch-any" => sub {
 			   if ($opt_no_arch_any) {
 			       die "--arch-any cannot be used together with --no-arch-any";
+			   }
+			   if ($opt_rebuild_and_verify) {
+			       die "--arch-any cannot be used together with --rebuild-and-verify";
 			   }
 			   $self->set_conf('BUILD_ARCH_ANY', 1);
 			   $opt_arch_any = 1;
@@ -111,27 +132,46 @@ sub set_options {
 			   if ($opt_arch_any) {
 			       die "--no-arch-any cannot be used together with --arch-any";
 			   }
+			   if ($opt_rebuild_and_verify) {
+			       die "--no-arch-any cannot be used together with --rebuild-and-verify";
+			   }
 			   $self->set_conf('BUILD_ARCH_ANY', 0);
 			   $opt_no_arch_any = 1;
 		       },
 		       "profiles=s" => sub {
+			   if ($opt_rebuild_and_verify) {
+			       die "--profiles cannot be used together with --rebuild-and-verify";
+			   }
 			   $_[1] =~ tr/,/ /;
 			   $self->set_conf('BUILD_PROFILES', $_[1]);
+			   $opt_profiles = 1;
 		       },
 		       "add-depends=s" => sub {
+			   if ($opt_rebuild_and_verify) {
+			       die "--add-depends cannot be used together with --rebuild-and-verify";
+			   }
 			   push(@{$self->get_conf('MANUAL_DEPENDS')}, $_[1]);
+			   $opt_add_depends = 1;
 		       },
 		       "add-conflicts=s" => sub {
 			   push(@{$self->get_conf('MANUAL_CONFLICTS')}, $_[1]);
 		       },
 		       "add-depends-arch=s" => sub {
+			   if ($opt_rebuild_and_verify) {
+			       die "--add-depends-arch cannot be used together with --rebuild-and-verify";
+			   }
 			   push(@{$self->get_conf('MANUAL_DEPENDS_ARCH')}, $_[1]);
+			   $opt_add_depends_arch = 1;
 		       },
 		       "add-conflicts-arch=s" => sub {
 			   push(@{$self->get_conf('MANUAL_CONFLICTS_ARCH')}, $_[1]);
 		       },
 		       "add-depends-indep=s" => sub {
+			   if ($opt_rebuild_and_verify) {
+			       die "--add-depends-indep cannot be used together with --rebuild-and-verify";
+			   }
 			   push(@{$self->get_conf('MANUAL_DEPENDS_INDEP')}, $_[1]);
+			   $opt_add_depends_indep = 1;
 		       },
 		       "add-conflicts-indep=s" => sub {
 			   push(@{$self->get_conf('MANUAL_CONFLICTS_INDEP')}, $_[1]);
@@ -140,15 +180,27 @@ sub set_options {
 			   $self->set_conf('BATCH_MODE', 1);
 		       },
 		       "make-binNMU=s" => sub {
+			   if ($opt_rebuild_and_verify) {
+			       die "--make-binNMU cannot be used together with --rebuild-and-verify";
+			   }
 			   $self->set_conf('BIN_NMU', $_[1]);
 			   $self->set_conf('BIN_NMU_VERSION', 1)
 			       if (!defined $self->get_conf('BIN_NMU_VERSION'));
+			   $opt_make_binnmu = 1;
 		       },
 		       "binNMU=i" => sub {
+			   if ($opt_rebuild_and_verify) {
+			       die "--binNMU cannot be used together with --rebuild-and-verify";
+			   }
 			   $self->set_conf('BIN_NMU_VERSION', $_[1]);
+			   $opt_binnmu = 1;
 		       },
 		       "append-to-version=s" => sub {
+			   if ($opt_rebuild_and_verify) {
+			       die "--append-to-version cannot be used together with --rebuild-and-verify";
+			   }
 			   $self->set_conf('APPEND_TO_VERSION', $_[1]);
+			   $opt_append_to_version = 1;
 		       },
 		       "c|chroot=s" => sub {
 			   $self->set_conf('CHROOT', $_[1]);
@@ -223,6 +275,9 @@ sub set_options {
 			   $opt_no_apt_distupgrade = 1;
 		       },
 		       "d|dist=s" => sub {
+			   if ($opt_rebuild_and_verify) {
+			       die "--dist cannot be used together with --rebuild-and-verify";
+			   }
 			   $self->set_conf('DISTRIBUTION', $_[1]);
 			   $self->set_conf('DISTRIBUTION', "oldstable")
 			       if $self->get_conf('DISTRIBUTION') eq "o";
@@ -235,6 +290,7 @@ sub set_options {
 			   $self->set_conf('DISTRIBUTION', "experimental")
 			       if $self->get_conf('DISTRIBUTION') eq "e";
 			   $self->set_conf('OVERRIDE_DISTRIBUTION', 1);
+			   $opt_dist = 1;
 		       },
 		       "force-orig-source" => sub {
 			   $self->set_conf('FORCE_ORIG_SOURCE', 1);
@@ -321,12 +377,18 @@ sub set_options {
 			   if ($opt_no_source) {
 			       die "--source cannot be used together with --no-source";
 			   }
+			   if ($opt_rebuild_and_verify) {
+			       die "--source cannot be used together with --rebuild-and-verify";
+			   }
 			   $self->set_conf('BUILD_SOURCE', 1);
 			   $opt_source = 1;
 		       },
 		       "no-source" => sub {
 			   if ($opt_source) {
 			       die "--no-source cannot be used together with --source";
+			   }
+			   if ($opt_rebuild_and_verify) {
+			       die "--no-source cannot be used together with --rebuild-and-verify";
 			   }
 			   $self->set_conf('BUILD_SOURCE', 0);
 			   $opt_no_source = 1;
@@ -539,7 +601,11 @@ sub set_options {
 			   push(@{$self->get_conf('EXTRA_PACKAGES')}, $_[1]);
 		       },
 			"extra-repository=s" => sub {
+			   if ($opt_rebuild_and_verify) {
+			       die "--extra-repository cannot be used together with --rebuild-and-verify";
+			   }
 			   push(@{$self->get_conf('EXTRA_REPOSITORIES')}, $_[1]);
+			   $opt_extra_repository = 1;
 		       },
 			"extra-repository-key=s" => sub {
 			   push(@{$self->get_conf('EXTRA_REPOSITORY_KEYS')}, $_[1]);
@@ -555,6 +621,67 @@ sub set_options {
 			},
 			"bd-uninstallable-explainer=s" => sub {
 			   $self->set_conf('BD_UNINSTALLABLE_EXPLAINER', $_[1]);
+			},
+			"r|rebuild-and-verify=s" => sub {
+			    if (defined $opt_rebuild_and_verify && $opt_rebuild_and_verify ne $_[1]) {
+				die "cannot specify differing --rebuild-and-verify multiple times";
+			    }
+			    if ($opt_extra_repository) {
+				die "--rebuild-and-verify cannot be used together with --extra-repository";
+			    }
+			    if ($opt_add_depends) {
+				die "--rebuild-and-verify cannot be used together with --add-depends";
+			    }
+			    if ($opt_add_depends_arch) {
+				die "--rebuild-and-verify cannot be used together with --add-depends-arch";
+			    }
+			    if ($opt_add_depends_indep) {
+				die "--rebuild-and-verify cannot be used together with --add-depends-indep";
+			    }
+			    if ($opt_arch) {
+				die "--rebuild-and-verify cannot be used together with --arch";
+			    }
+			    if ($opt_build) {
+				die "--rebuild-and-verify cannot be used together with --build";
+			    }
+			    if ($opt_host) {
+				die "--rebuild-and-verify cannot be used together with --host";
+			    }
+			    if ($opt_source) {
+				die "--rebuild-and-verify cannot be used together with --source";
+			    }
+			    if ($opt_no_source) {
+				die "--rebuild-and-verify cannot be used together with --no-source";
+			    }
+			    if ($opt_arch_any) {
+				die "--rebuild-and-verify cannot be used together with --arch-any";
+			    }
+			    if ($opt_no_arch_any) {
+				die "--rebuild-and-verify cannot be used together with --no-arch-any";
+			    }
+			    if ($opt_arch_all) {
+				die "--rebuild-and-verify cannot be used together with --arch-all";
+			    }
+			    if ($opt_no_arch_all) {
+				die "--rebuild-and-verify cannot be used together with --no-arch-all";
+			    }
+			    if ($opt_dist) {
+				die "--rebuild-and-verify cannot be used together with --dist";
+			    }
+			    if ($opt_profiles) {
+				die "--rebuild-and-verify cannot be used together with --profiles";
+			    }
+			    if ($opt_make_binnmu) {
+				die "--rebuild-and-verify cannot be used together with --make-binNMU";
+			    }
+			    if ($opt_binnmu) {
+				die "--rebuild-and-verify cannot be used together with --binNMU";
+			    }
+			    if ($opt_append_to_version) {
+				die "--rebuild-and-verify cannot be used together with --append-to-version";
+			    }
+			    $self->set_conf('BUILDINFO', $_[1]);
+			    $opt_rebuild_and_verify = $_[1];
 			}
 	);
 }
