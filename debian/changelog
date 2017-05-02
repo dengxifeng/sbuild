@@ -1,3 +1,10 @@
+sbuild (0.73.0-5) UNRELEASED; urgency=medium
+
+  * debian/buildd.links: fix symlink targets in the buildd package (closes:
+    856939)
+
+ -- Johannes Schauer <josch@debian.org>  Tue, 02 May 2017 15:45:58 +0200
+
 sbuild (0.74.0-1) unstable; urgency=medium
 
   * New upstream release
