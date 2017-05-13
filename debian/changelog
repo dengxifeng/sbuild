@@ -1,3 +1,10 @@
+sbuild (0.65.2-1+buildd8) jessie; urgency=medium
+
+  * For binNMUs, instead of copying the timestamp of the last changelog entry,
+    generate a new one (closes: #843773)
+
+ -- Aurelien Jarno <aurel32@debian.org>  Sat, 13 May 2017 21:58:03 +0200
+
 sbuild (0.65.2-1+buildd7) jessie; urgency=medium
 
   * Sbuild::ResolverBase: sign dummy archive with SHA-512.
