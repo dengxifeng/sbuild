@@ -79,6 +79,7 @@ Description: Tool for building Debian binary packages from Debian sources
 Package: sbuild-debian-developer-setup
 Architecture: all
 Depends: sbuild,
+         schroot,
          apt-cacher-ng | apt-cacher,
          cron-daemon,
          ${misc:Depends},
