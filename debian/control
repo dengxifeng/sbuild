@@ -80,7 +80,7 @@ Architecture: all
 Depends: sbuild,
          schroot,
          apt-cacher-ng | apt-cacher,
-         cron-daemon,
+         cron | cron-daemon,
          ${misc:Depends},
          ${perl:Depends},
          ${shlibs:Depends}
