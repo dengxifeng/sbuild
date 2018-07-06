@@ -16,8 +16,8 @@ Build-Depends-Indep:
                libmime-lite-perl,
                libyaml-tiny-perl
 Standards-Version: 3.9.8
-Vcs-Browser: https://anonscm.debian.org/cgit/buildd-tools/sbuild.git?h=debian/unstable
-Vcs-Git: https://anonscm.debian.org/git/buildd-tools/sbuild.git -b debian/unstable
+Vcs-Browser: https://salsa.debian.org/debian/sbuild/tree/debian/unstable
+Vcs-Git: https://salsa.debian.org/debian/sbuild.git -b debian/unstable
 
 Package: libsbuild-perl
 Architecture: all
