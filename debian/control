@@ -1,6 +1,6 @@
 Source: sbuild
 Section: devel
-Priority: extra
+Priority: optional
 Maintainer: sbuild maintainers <sbuild@packages.debian.org>
 Uploaders: Johannes Schauer <josch@debian.org>,
            Michael Banck <mbanck@debian.org>,
