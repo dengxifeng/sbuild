@@ -1,9 +1,11 @@
-sbuild (0.77.1-1) UNRELEASED; urgency=medium
+sbuild (0.77.1-1) unstable; urgency=medium
 
   * New upstream release.
   * Run dpkg-source --before-build and --after-build (closes: #886633)
+  * Move sbuild-debian-developer-setup man page to correct package (closes:
+    #907076)
 
- -- Johannes 'josch' Schauer <josch@debian.org>  Mon, 10 Sep 2018 23:47:35 +0200
+ -- Johannes 'josch' Schauer <josch@debian.org>  Tue, 11 Sep 2018 00:08:08 +0200
 
 sbuild (0.77.0-4) unstable; urgency=medium
 
