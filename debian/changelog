@@ -1,3 +1,10 @@
+sbuild (0.77.1-1) UNRELEASED; urgency=medium
+
+  * New upstream release.
+  * Run dpkg-source --before-build and --after-build (closes: #886633)
+
+ -- Johannes 'josch' Schauer <josch@debian.org>  Mon, 10 Sep 2018 23:47:35 +0200
+
 sbuild (0.77.0-4) unstable; urgency=medium
 
   * Add patch to fix the empty directory check of sbuild-create-chroot
