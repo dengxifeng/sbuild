@@ -1,3 +1,9 @@
+sbuild (0.77.1-2) unstable; urgency=medium
+
+  * Add patch allowing to control merged /usr (closes: #913228)
+
+ -- Johannes 'josch' Schauer <josch@debian.org>  Tue, 13 Nov 2018 16:07:19 +0100
+
 sbuild (0.77.1-1) unstable; urgency=medium
 
   * New upstream release.
