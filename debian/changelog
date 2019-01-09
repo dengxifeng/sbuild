@@ -1,4 +1,4 @@
-sbuild (0.78.0-1) UNRELEASED; urgency=medium
+sbuild (0.78.0-1) unstable; urgency=medium
 
   * New upstream release.
   * remove debian/patches (have been applied upstream)
@@ -24,8 +24,10 @@ sbuild (0.78.0-1) UNRELEASED; urgency=medium
     #887264)
   * remove /var/log/sbuild-update-all.log if sbuild-debian-developer-setup
     gets purged (closes: #905513)
+  * bump debhelper compat to 11
+  * debian/control: bump Standards-Version to 4.3.0 (no changes)
 
- -- Johannes 'josch' Schauer <josch@debian.org>  Wed, 09 Jan 2019 04:56:34 +0100
+ -- Johannes 'josch' Schauer <josch@debian.org>  Wed, 09 Jan 2019 05:53:49 +0100
 
 sbuild (0.77.1-2) unstable; urgency=medium
 
