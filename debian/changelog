@@ -1,9 +1,9 @@
-sbuild (0.78.1-1) UNRELEASED; urgency=medium
+sbuild (0.78.1-1) unstable; urgency=medium
 
   * New upstream release.
   * fix syntax of generated Sources.gz files (Closes: #920227)
 
- -- Johannes 'josch' Schauer <josch@debian.org>  Sat, 09 Feb 2019 06:58:46 +0100
+ -- Johannes 'josch' Schauer <josch@debian.org>  Sat, 09 Feb 2019 07:25:07 +0100
 
 sbuild (0.78.0-2) unstable; urgency=medium
 
