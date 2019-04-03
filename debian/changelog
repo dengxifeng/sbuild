@@ -1,4 +1,4 @@
-sbuild (0.78.1-2) UNRELEASED; urgency=medium
+sbuild (0.78.1-2) unstable; urgency=medium
 
   [ Mike Gabriel ]
   * debian/patches: Add support-gzip-in-wheezy.patch. The gzip command
@@ -9,7 +9,7 @@ sbuild (0.78.1-2) UNRELEASED; urgency=medium
   * debian/patches: Add fix-disk-space-directory-check.patch. The right
     directory has to be checked inside the chroot. (closes: #923484)
 
- -- Aurelien Jarno <aurelien@aurel32.net>  Wed, 03 Apr 2019 13:50:15 +0200
+ -- Johannes 'josch' Schauer <josch@debian.org>  Wed, 03 Apr 2019 14:08:12 +0200
 
 sbuild (0.78.1-1) unstable; urgency=medium
 
