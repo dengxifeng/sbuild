@@ -1,2 +1,3 @@
 fix-disk-space-directory-check.patch
 support-gzip-in-wheezy.patch
+add-option-dpkg_file_suffix.patch
