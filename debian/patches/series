@@ -4,3 +4,4 @@ add-option-dpkg_file_suffix.patch
 pass-right-changes-to-lintian.patch
 umask-0022.patch
 fix-sbuild-debian-developer-setup-update-all
+add-apt_keep_downloaded_packages.patch
