@@ -1,3 +1,9 @@
+sbuild (0.79.0-1~bpo10+1) buster-backports; urgency=medium
+
+  * Rebuild for buster-backports.
+
+ -- Ivo De Decker <ivodd@debian.org>  Sun, 09 Feb 2020 19:11:22 +0100
+
 sbuild (0.79.0-1) unstable; urgency=medium
 
   * Team upload.
