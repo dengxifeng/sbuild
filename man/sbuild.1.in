@@ -111,6 +111,8 @@ sbuild \- build debian packages from source
 .RB [ \-\-autopkgtest\-virt\-server\-opts=\fIoptions\fP ]
 .RB [ \-\-purge\-extra\-packages\fP ]
 .RB [ \-\-bd\-uninstallable\-explainer=\fIdose3|apt|none\fP ]
+.RB [ \-\-artifacts\-from\-package \[or] \-\-no\-artifacts\-from\-package ]
+.RB [ \-\-artifacts\-pattern=\fIpattern\fP ]
 .RB [ PACKAGE [ .dsc ]]
 .SH DESCRIPTION
 \fBsbuild\fR rebuilds Debian binary packages from the corresponding Debian
@@ -1228,6 +1230,43 @@ finds one. This command line option sets the \fBBD_UNINSTALLABLE_EXPLAINER\fP
 configuration variable. See
 .BR sbuild.conf (5)
 for more information.
+.TP
+.BR \-\-artifact\-pattern=\fIpattern\fP
+Collect files from the build directory matching the given patterns
+and add them to a compressed tar archive in the \fI$log_dir\fP directory,
+with a name corresponding to the log file.
+The patterns have the same syntax as the \fBFiles\fP field in Debian
+machine readable copyright format, version 1.0: the \fB*\fP and \fB?\fP
+wildcards are allowed, character classes in \fB[]\fP are not supported,
+and wildcards match \fB.\fP and \fB/\fP as ordinary characters.
+This command line option appends to the \fBARTIFACT_PATTERNS\fP configuration variable. See
+.BR sbuild.conf (5)
+for more information.
+.TP
+.BR \-\-artifact\-patterns=\fIpatterns\fP
+Split \fIpatterns\fP at whitespace and treat the resulting patterns as
+though they had been arguments to the \fB\-\-artifact\-pattern\fP option.
+.TP
+.BR \-\-artifacts\-from\-package
+Read the files \fBdebian/build-artifacts\fP and
+\fBdebian/extra-build-artifacts\fP in the build directory, and treat any
+patterns found there as though they had been arguments to the
+\fB\-\-artifact\-pattern\fP option. This is the default.
+\fBdebian/build-artifacts\fP is intended to be written by the package's
+maintainer, while \fBdebian/extra-build-artifacts\fP is intended to be
+generated automatically by tools.
+This command line option sets the \fBARTIFACTS_FROM_PACKAGE\fP configuration
+variable. See
+.BR sbuild.conf (5)
+for more information.
+.TP
+.BR \-\-no\-artifacts\-from\-package
+Ignore the files \fBdebian/build-artifacts\fP and
+\fBdebian/extra-build-artifacts\fP in the build directory.
+This command line option sets the \fBARTIFACTS_FROM_PACKAGE\fP configuration
+variable. See
+.BR sbuild.conf (5)
+for more information.
 .SH CHROOT MODES
 The main purpose of sbuild is to build Debian packages in a clean chroot
 environment. Provisioning and managing these chroot environments is not done by
@@ -1357,6 +1396,12 @@ is \fB$HOME/logs\fR and the \f[CB].build\f[R] extension is omitted.
 The version is omitted if it is not known at the start of the build,
 for example when the package is specified as a package name without version
 and downloaded from the apt archive during build.
+.PP
+If additional artifacts were collected during a successful or failed build,
+they will be written into the \fB--build-dir\fR alongside the built packages,
+in a compressed tarball whose name takes the form
+\f[CB]package_version_arch-YYYY-MM-DDTHH:MM:SSZ-artifacts.tar.gz\f[R]
+(again, the version is omitted if it is not known at the start of the build).
 .SH EXTERNAL COMMANDS
 Support to run external commands during an sbuild run is provided. A set of
 external commands can be run at various stages of a build. Providing commands to
