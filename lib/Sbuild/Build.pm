@@ -3336,17 +3336,15 @@ sub build_log_colour {
     }
 }
 
-sub open_build_log {
+# Build a name for a log file or similar in $dir, including the package
+# name, architecture and build date.
+sub per_build_filename {
     my $self = shift;
+    my $dir = shift;
+    my %named_options = @_;
 
     my $date = strftime_c "%FT%TZ", gmtime($self->get('Pkg Start Time'));
-
-    my $filter_prefix = '__SBUILD_FILTER_' . $$ . ':';
-    $self->set('FILTER_PREFIX', $filter_prefix);
-    my $colour_prefix = '__SBUILD_COLOUR_' . $$ . ':';
-    $self->set('COLOUR_PREFIX', $colour_prefix);
-
-    my $filename = $self->get_conf('LOG_DIR') . '/';
+    my $filename = "$dir/";
     # we might not know the pkgname_ver string if the user only specified a
     # package name without version
     if ($self->get('Package_SVersion')) {
@@ -3359,7 +3357,26 @@ sub open_build_log {
 	$filename .= $self->get('Package');
     }
     $filename .= '_' . $self->get('Host Arch') . "-$date";
-    $filename .= ".build" if $self->get_conf('SBUILD_MODE') ne 'buildd';
+
+    if (exists $named_options{suffix}) {
+	$filename .= $named_options{suffix};
+    }
+
+    return $filename;
+}
+
+sub open_build_log {
+    my $self = shift;
+
+    my $filter_prefix = '__SBUILD_FILTER_' . $$ . ':';
+    $self->set('FILTER_PREFIX', $filter_prefix);
+    my $colour_prefix = '__SBUILD_COLOUR_' . $$ . ':';
+    $self->set('COLOUR_PREFIX', $colour_prefix);
+
+    my $filename = $self->per_build_filename(
+	$self->get_conf('LOG_DIR'),
+	suffix => $self->get_conf('SBUILD_MODE') eq 'buildd' ? '' : '.build'
+    );
 
     open($saved_stdout, ">&STDOUT") or warn "Can't redirect stdout\n";
     open($saved_stderr, ">&STDERR") or warn "Can't redirect stderr\n";
