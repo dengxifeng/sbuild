@@ -45,11 +45,15 @@ print "backend. It does not need any prior setup nor regular cron jobs.\n";
 print "Don't run newgrp sbuild for the unshare backend as it will break\n";
 print "the unshare calls.\n";
 
-if (!defined($ENV{SUDO_USER})) {
-	die "Please run sudo $0";
+my $username;
+
+$username //= $ENV{SUDO_USER};
+$username //= $ENV{DOAS_USER};
+if (!defined($username)) {
+	die "Please run sudo/doas $0";
 }
 
-system("adduser", "--", $ENV{SUDO_USER}, "sbuild") == 0
+system("adduser", "--", $username, "sbuild") == 0
   or die "adduser failed: $?";
 
 sub chroot_exists {
