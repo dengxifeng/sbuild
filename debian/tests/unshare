@@ -13,6 +13,8 @@ if [ -z ${AUTOPKGTEST_TMP+x} ]; then
 	exit 1
 fi
 
+debian/tests/check-unshare-support
+
 release=$(./debian/tests/get_default_release.py)
 if [ -z "$release" ]; then
 	echo "cannot get default release" >&2
