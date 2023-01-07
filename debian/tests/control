@@ -10,6 +10,5 @@ Depends: grep-dctrl,
          mmdebstrap,
          openssh-client,
          python3-apt,
-         qemu-system-x86,
-         sleepenh
+         qemu-system-x86
 Restrictions: allow-stderr needs-root

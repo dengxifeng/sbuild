@@ -220,10 +220,12 @@ QEMUPID=$!
 
 onerror() {
 	# attempt poweroff
-	$ssh -o ConnectTimeout="$TIMEOUT" root@localhost systemctl poweroff || true
-	# give a few seconds for poweroff
-	sleep 10
-	kill $QEMUPID || true
+	if [ ! -z ${var+x} ]; then
+		$ssh -o ConnectTimeout="$TIMEOUT" root@localhost systemctl poweroff || true
+		# give a few seconds for poweroff
+		sleep 10
+		kill $QEMUPID || true
+	fi
 	# turn off verbose output
 	set +x
 	echo "script failed -- temporary files are stored in $TMPDIR:"
@@ -251,43 +253,15 @@ onerror() {
 # show the log and kill qemu in case the script exits first
 trap 'cat --show-nonprinting "$TMPDIR/qemu.log"; onerror' EXIT
 
+"$SOURCES/debian/tests/debvm-waitssh" "$PORT"
+
+trap onerror EXIT
+
 # the default ssh command does not store known hosts and even ignores host keys
 # it identifies itself with the rsa key generated above
 # pseudo terminal allocation is disabled or otherwise, programs executed via
 # ssh might wait for input on stdin of the ssh process
 ssh="ssh -oPasswordAuthentication=no -oUserKnownHostsFile=/dev/null -oStrictHostKeyChecking=no -i "$TMPDIR/id_rsa" -T -p $PORT"
-
-# we use sleepenh to make sure that we wait the right number of seconds
-# independent on how long the command took beforehand
-TIMESTAMP=$(sleepenh 0 || [ $? -eq 1 ])
-# the timeout in seconds
-TIMEOUT=5
-# the maximum number of tries
-NUM_TRIES=20
-i=0
-while true; do
-	rv=0
-	$ssh -o ConnectTimeout=$TIMEOUT root@localhost echo success || rv=1
-	# with an exit code of zero, the ssh connection was successful
-	# and we break out of the loop
-	[ $rv -eq 0 ] && break
-	# if the command before took less than $TIMEOUT seconds, wait the remaining time
-	TIMESTAMP=$(sleepenh "$TIMESTAMP" $TIMEOUT || [ $? -eq 1 ]);
-	# increment the counter and break out of the loop if we tried
-	# too often
-	i=$((i+1))
-	if [ $i -ge $NUM_TRIES ]; then
-		break
-	fi
-done
-
-# if all tries were exhausted, the process failed
-if [ $i -eq $NUM_TRIES ]; then
-	echo "timeout reached: unable to connect to qemu via ssh"
-	exit 1
-fi
-
-trap onerror EXIT
 
 $ssh root@localhost env --chdir=/build/ AUTOPKGTEST_TMP=/tmp runuser -u user -- "$SCRIPT"
 
