@@ -15,3 +15,9 @@ if ($ret != 0) {
     print STDERR "unshare syscall failed: $!\n";
     exit 77;
 }
+
+$ret = system("unshare", "-U", "-m", "-p", "-f", "-r", "mount", "-t", "proc", "-o", "nosuid,nodev,noexec", "proc", "/proc");
+if ($ret != 0) {
+    print STDERR "mounting /proc failed: $!\n";
+    exit 77;
+}
