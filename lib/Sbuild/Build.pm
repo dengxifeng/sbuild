@@ -598,6 +598,11 @@ END
 	$session->set('Log Stream', $self->get('Log Stream'));
 	$host->set('Log Stream', $self->get('Log Stream'));
 
+	# Some autopkgtest virtualization servers require HOME on the host
+	my @needs_home = ("podman", "incus");
+	my $virt_server = $self->get_conf('AUTOPKGTEST_VIRT_SERVER');
+	$virt_server =~ s/^autopkgtest-virt-//;
+
 	# Chroot execution defaults
 	my $chroot_defaults = $session->get('Defaults');
 	$chroot_defaults->{'DIR'} = $self->get('Build Dir');
@@ -606,7 +611,9 @@ END
 	$chroot_defaults->{'STREAMERR'} = $self->get('Log Stream');
 	$chroot_defaults->{'ENV'}->{'LC_ALL'} = 'C.UTF-8';
 	$chroot_defaults->{'ENV'}->{'SHELL'} = '/bin/sh';
-	$chroot_defaults->{'ENV'}->{'HOME'} = '/sbuild-nonexistent';
+	if (!$virt_server ~~ @needs_home) {
+	    $chroot_defaults->{'ENV'}->{'HOME'} = '/sbuild-nonexistent';
+	}
 	$chroot_defaults->{'ENV_FILTER'} = $self->get_conf('ENVIRONMENT_FILTER');
 
 	my $resolver = get_resolver($self->get('Config'), $session, $host);
