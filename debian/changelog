@@ -1,3 +1,10 @@
+sbuild (0.85.7~bpo12+1) bookworm-backports; urgency=medium
+
+  * Rebuild for bookworm-backports.
+  * Revert use of mmdebstrap hook (file not in bookworm)
+
+ -- Jochen Sprickerhof <jspricke@debian.org>  Mon, 15 Apr 2024 06:50:13 +0200
+
 sbuild (0.85.7) unstable; urgency=medium
 
   [ Santiago Ruano Rincón ]
