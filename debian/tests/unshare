@@ -214,7 +214,8 @@ END
 
 mmdebstrap --mode=unshare --variant=apt \
 	--debug \
-	--hook-dir=/usr/share/mmdebstrap/hooks/copy-host-apt-sources-and-preferences \
+	--setup-hook='for f in /etc/apt/sources.list /etc/apt/sources.list.d/* /etc/apt/preferences.d/*;
+                do [ -e "$f" ] && { echo; sed "s| file://| copy://|" "$f"; } | tee "$1/$f" >&2; done' \
 	--hook-dir=/usr/share/mmdebstrap/hooks/file-mirror-automount \
 	--skip=cleanup/apt/lists \
 	"$release" \
