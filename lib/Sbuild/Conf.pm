@@ -1422,9 +1422,9 @@ $crossbuild_core_depends = {
 			TYPE    => 'BOOL',
 			VARNAME => 'clean_source',
 			GROUP   => 'Build options',
-			DEFAULT => 1,
+			DEFAULT => 0,
 			HELP    =>
-'When running sbuild from within an unpacked source tree, run the \'clean\' target before generating the source package. This might require some of the build dependencies necessary for running the \'clean\' target to be installed on the host machine. Only disable if you start from a clean checkout and you know what you are doing.',
+'When running sbuild from within an unpacked source tree, run the \'clean\' target before generating the source package. This might require some of the build dependencies necessary for running the \'clean\' target to be installed on the host machine.',
 			CLI_OPTIONS => ['--clean-source', '--no-clean-source']
 		},
 		'LINTIAN' => {
