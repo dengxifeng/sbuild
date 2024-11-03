@@ -31,7 +31,6 @@ use Errno qw(:POSIX);
 use Fcntl;
 use File::Temp qw(mkdtemp);
 use File::Basename qw(basename dirname);
-use File::Path qw(make_path);
 use FileHandle;
 use File::Copy qw(); # copy is already exported from Sbuild, so don't export
 		     # anything.
@@ -650,7 +649,9 @@ END
 	    if ($end_session) {
 		    $session->end_session();
 	    } else {
-		    $self->log("Keeping session: " . $session->get('Session ID') . "\n");
+		    if ($self->get_conf('CHROOT_MODE') ne 'unshare') {
+			$self->log("Keeping session: " . $session->get('Session ID') . "\n");
+		    }
 	    }
 	    $session = undef;
     }
@@ -826,9 +827,6 @@ sub run_fetch_install_packages {
 	$self->set('Install Start Time', time);
 	$self->set('Install End Time', $self->get('Install Start Time'));
 	my @coredeps = @{$self->get_conf('CORE_DEPENDS')};
-	if ($self->get_conf('CHROOT_MODE') eq 'unshare') {
-	    push(@coredeps, 'dumb-init:native');
-	}
 	if ($self->get('Host Arch') ne $self->get('Build Arch')) {
 	    my $crosscoredeps = $self->get_conf('CROSSBUILD_CORE_DEPENDS');
 	    if (defined($crosscoredeps->{$self->get('Host Arch')})) {
@@ -1162,21 +1160,18 @@ sub fetch_source_files {
                 return 0;
             }
         }
-        my $found_sources_entry  = 0;
-        my $num_packages_entries = 0;
-        my $entry_uri            = undef;
-        my $entry_codename       = undef;
-        my $entry_component      = undef;
-        foreach my $key ( $indextargets->get_keys() ) {
+        my $found_sources_entry = 0;
+        my %unique_sources      = ();
+        foreach my $key ($indextargets->get_keys()) {
             my $cdata      = $indextargets->get_by_key($key);
             my $createdby  = $cdata->{"Created-By"} // "";
             my $targetof   = $cdata->{"Target-Of"}  // "";
             my $identifier = $cdata->{"Identifier"} // "";
             if (    $createdby eq "Sources"
                 and $identifier eq "Sources"
-                and $targetof eq "deb-src" )
-            {
+                and $targetof eq "deb-src") {
                 $found_sources_entry = 1;
+                last;
             }
             if (    $createdby eq 'Packages'
                 and $identifier eq 'Packages'
@@ -1190,8 +1185,7 @@ sub fetch_source_files {
                 and $cdata->{"Codename"} eq 'invalid-sbuild-codename'
                 and $cdata->{'Label'} eq 'sbuild-build-depends-archive'
                 and $cdata->{'Origin'} eq 'sbuild-build-depends-archive'
-                and $cdata->{'Suite'} eq 'invalid-sbuild-suite' )
-            {
+                and $cdata->{'Suite'} eq 'invalid-sbuild-suite') {
                 # do not count the sbuild dummy repository created by any
                 # --extra-package options
                 next;
@@ -1201,26 +1195,25 @@ sub fetch_source_files {
                 and $targetof eq 'deb'
                 and length $cdata->{"Repo-URI"} > 0
                 and length $cdata->{"Codename"} > 0
-                and length $cdata->{"Component"} > 0 )
-            {
-                $num_packages_entries += 1;
-                $entry_uri       = $cdata->{"Repo-URI"};
-                $entry_codename  = $cdata->{"Codename"};
-                $entry_component = $cdata->{"Component"};
+                and length $cdata->{"Component"} > 0) {
+                $unique_sources{
+                    join "\n",            $cdata->{"Repo-URI"},
+                    $cdata->{"Codename"}, $cdata->{"Component"} } = 1;
             }
         }
-        if ( !$found_sources_entry ) {
+        if (!$found_sources_entry) {
             $self->log("There are no deb-src lines in your sources.list\n");
-            if ( $num_packages_entries == 0 ) {
-                $self->log("Cannot generate deb-src entry without deb entry\n");
-            }
-            elsif ( $num_packages_entries > 1 ) {
-                $self->log( "Cannot generate deb-src entry "
-                      . "with more than one deb entry\n" );
-            }
-            else {
-                my $entry =
-                  "deb-src $entry_uri $entry_codename $entry_component";
+            if (scalar(keys %unique_sources) == 0) {
+                $self->log(
+                    "Cannot generate deb-src entry without deb entry\n");
+            } elsif (scalar(keys %unique_sources) > 1) {
+                $self->log("Cannot generate deb-src entry "
+                      . "with more than one deb entry\n");
+            } else {
+                my ($entry_uri, $entry_codename, $entry_component)
+                  = split /\n/, ((keys %unique_sources)[0]), 3;
+                my $entry
+                  = "deb-src $entry_uri $entry_codename $entry_component";
                 $self->log(
                     "Automatically adding to EXTRA_REPOSITORIES: $entry\n");
                 push @{ $self->get_conf('EXTRA_REPOSITORIES') }, $entry;
@@ -1874,23 +1867,26 @@ sub run_piuparts {
     my $piuparts = $self->get_conf('PIUPARTS');
     my @piuparts_command;
     # The default value is the empty array.
-    # If the value is the default (empty array) prefix with 'sudo --'
+    # If the value is the default (empty array) prefix with 'sudo --' unless
+    # sbuild is run in unshare mode.
     # If the value is a non-empty array, prefix with its values except if the
     # first value is an empty string in which case, prefix with nothing
     # If the value is not an array, prefix with that scalar except if the
     # scalar is the empty string in which case, prefix with nothing
     if (ref($self->get_conf('PIUPARTS_ROOT_ARGS')) eq "ARRAY") {
-	if (scalar(@{$self->get_conf('PIUPARTS_ROOT_ARGS')})) {
-	    if (@{$self->get_conf('PIUPARTS_ROOT_ARGS')}[0] ne '') {
-		push @piuparts_command, @{$self->get_conf('PIUPARTS_ROOT_ARGS')};
-	    }
-	} else {
-	    push @piuparts_command, 'sudo', '--';
-	}
+        if (scalar(@{ $self->get_conf('PIUPARTS_ROOT_ARGS') }) == 0) {
+            if ($self->get_conf('CHROOT_MODE') ne 'unshare') {
+                push @piuparts_command, 'sudo', '--';
+            }
+        } elsif (@{ $self->get_conf('PIUPARTS_ROOT_ARGS') }[0] eq '') {
+            # do nothing if the first array element is the empty string
+        } else {
+            push @piuparts_command, @{ $self->get_conf('PIUPARTS_ROOT_ARGS') };
+        }
+    } elsif ($self->get_conf('PIUPARTS_ROOT_ARGS') eq '') {
+        # do nothing if the configuration value is the empty string
     } else {
-	if ($self->get_conf('PIUPARTS_ROOT_ARGS') ne '') {
-	    push @piuparts_command, $self->get_conf('PIUPARTS_ROOT_ARGS');
-	}
+        push @piuparts_command, $self->get_conf('PIUPARTS_ROOT_ARGS');
     }
     push @piuparts_command, $piuparts;
     push @piuparts_command, @{$self->get_conf('PIUPARTS_OPTIONS')} if
@@ -1943,23 +1939,27 @@ sub run_autopkgtest {
     my $autopkgtest = $self->get_conf('AUTOPKGTEST');
     my @autopkgtest_command;
     # The default value is the empty array.
-    # If the value is the default (empty array) prefix with 'sudo --'
+    # If the value is the default (empty array) prefix with 'sudo --' unless
+    # sbuild is run in unshare mode.
     # If the value is a non-empty array, prefix with its values except if the
     # first value is an empty string in which case, prefix with nothing
     # If the value is not an array, prefix with that scalar except if the
     # scalar is the empty string in which case, prefix with nothing
     if (ref($self->get_conf('AUTOPKGTEST_ROOT_ARGS')) eq "ARRAY") {
-	if (scalar(@{$self->get_conf('AUTOPKGTEST_ROOT_ARGS')}) == 0) {
-	    push @autopkgtest_command, 'sudo', '--';
-	} elsif (@{$self->get_conf('AUTOPKGTEST_ROOT_ARGS')}[0] eq '') {
-	    # do nothing if the first array element is the empty string
-	} else {
-	    push @autopkgtest_command, @{$self->get_conf('AUTOPKGTEST_ROOT_ARGS')};
-	}
+        if (scalar(@{ $self->get_conf('AUTOPKGTEST_ROOT_ARGS') }) == 0) {
+            if ($self->get_conf('CHROOT_MODE') ne 'unshare') {
+                push @autopkgtest_command, 'sudo', '--';
+            }
+        } elsif (@{ $self->get_conf('AUTOPKGTEST_ROOT_ARGS') }[0] eq '') {
+            # do nothing if the first array element is the empty string
+        } else {
+            push @autopkgtest_command,
+              @{ $self->get_conf('AUTOPKGTEST_ROOT_ARGS') };
+        }
     } elsif ($self->get_conf('AUTOPKGTEST_ROOT_ARGS') eq '') {
-	# do nothing if the configuration value is the empty string
+        # do nothing if the configuration value is the empty string
     } else {
-	push @autopkgtest_command, $self->get_conf('AUTOPKGTEST_ROOT_ARGS');
+        push @autopkgtest_command, $self->get_conf('AUTOPKGTEST_ROOT_ARGS');
     }
     push @autopkgtest_command, $autopkgtest;
     my $tmpdir;
@@ -2053,10 +2053,16 @@ sub explain_bd_uninstallable {
 	return 0;
     } elsif ($self->get_conf('BD_UNINSTALLABLE_EXPLAINER') eq 'apt') {
 	my (@instd, @rmvd);
-	my @apt_args = ('--simulate', \@instd, \@rmvd, 'install', $dummy_pkg_name,
-	    '-oDebug::pkgProblemResolver=true', '-oDebug::pkgDepCache::Marker=1',
-	    '-oDebug::pkgDepCache::AutoInstall=1', '-oDebug::BuildDeps=1'
-	);
+        my @apt_args = (
+            '--simulate',
+            \@instd,
+            \@rmvd,
+            'install',
+            $dummy_pkg_name,
+            '-oDebug::pkgProblemResolver=true',
+            '-oDebug::pkgDepCache::Marker=1',
+            '-oDebug::pkgDepCache::AutoInstall=1'
+        );
 	$resolver->run_apt(@apt_args);
     } elsif ($self->get_conf('BD_UNINSTALLABLE_EXPLAINER') eq 'dose3') {
 	# To retrieve all Packages files apt knows about we use "apt-get
@@ -2597,7 +2603,6 @@ sub build {
 	DIR => $dscdir,
 	STREAMERR => \*STDOUT,
 	ENABLE_NETWORK => $self->get_conf('ENABLE_NETWORK'),
-	BUILD_INSIDE_INIT => 1,
     };
 
     my $pipe = $session->pipe_command($command);
@@ -3272,6 +3277,10 @@ sub open_build_log {
     if ($self->get('Package_SVersion')) {
 	$filename .= $self->get('Package_SVersion');
     } else {
+	if (!defined $self->get('Package')) {
+	    warn "W: source package name is not defined";
+	    return 0;
+	}
 	$filename .= $self->get('Package');
     }
     $filename .= '_' . $self->get('Host Arch') . "-$date";

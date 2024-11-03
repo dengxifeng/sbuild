@@ -1,9 +1,89 @@
-sbuild (0.85.11~bpo12+1) bookworm-backports; urgency=medium
+sbuild (0.86.3~bpo12+1) bookworm-backports; urgency=medium
 
   * Rebuild for bookworm-backports.
   * Revert use of mmdebstrap hook (file not in bookworm)
 
- -- Jochen Sprickerhof <jspricke@debian.org>  Sat, 31 Aug 2024 15:41:02 +0200
+ -- Jochen Sprickerhof <jspricke@debian.org>  Sun, 03 Nov 2024 09:23:16 +0100
+
+sbuild (0.86.3) unstable; urgency=medium
+
+  [ Johannes Schauer Marin Rodrigues ]
+  * bin/sbuild-usernsexec: add interesting package sets for the unshare backend
+  * bin/sbuild-usernsexec: do not die if symlink creation fails but warn with
+    the possible reason for failure
+    (Closes: #1085219)
+
+  [ Chris Hofstaedtler ]
+  * Drop sbuild-debuild code
+
+  [ Johannes Schauer Marin Rodrigues ]
+  * If run in unshare mode and if unset in ~/.sbuildrc, run piuparts and
+    autopkgtest in unshare mode as well, re-using the sbuild tarball
+  * unify ROOT_ARGS handling of autopkgtest and piuparts
+  * lib/Sbuild/Build.pm: remove use of apt's Debug::BuildDeps=1 which was last
+    used in jessie and no longer exists in apt since stretch
+
+  [ Benjamin Drung ]
+  * debian/tests/unshare-qemuwrapper: Test absolute paths in %SBUILD_DSC
+  * debian/tests/unshare: Test fix building symlinks not ending on .dsc
+    (Closes: #1012856)
+
+  [ Jochen Sprickerhof ]
+  * Don't show "Keeping session:" in unshare mode (Closes: #1073295)
+  * Update sbuild wiki link
+
+ -- Jochen Sprickerhof <jspricke@debian.org>  Sun, 27 Oct 2024 08:12:10 +0100
+
+sbuild (0.86.2) unstable; urgency=medium
+
+  * unshare: disable pivot_root (Closes: #1084956)
+
+ -- Johannes Schauer Marin Rodrigues <josch@debian.org>  Sat, 12 Oct 2024 21:57:54 +0200
+
+sbuild (0.86.1) unstable; urgency=medium
+
+  * unshare: Don't setsid() for hooks (Closes: #1084174)
+  * Add warning for schroot users
+  * Fix lintian warning superfluous-file-pattern
+
+ -- Jochen Sprickerhof <jspricke@debian.org>  Fri, 11 Oct 2024 09:33:39 +0200
+
+sbuild (0.86.0) unstable; urgency=medium
+
+  [ Chris Hofstaedtler ]
+  * Remove buildd-mail-wrapper compat symlink
+  * Remove NEWS-buildd, ending in 2004
+  * Remove reference to deleted ChangeLog-buildd
+  * Remove Makefile-buildd
+
+  [ Johannes Schauer Marin Rodrigues ]
+  * lib/Sbuild/Build.pm: warn if source package name is not defined
+  * lib/Sbuild/ConfBase.pm: fall back to sane PATH if unset
+  * debian/salsa-ci.yml: SALSA_CI_REPROTEST_ENABLE_DIFFOSCOPE: 1
+  * remove ./debian/buildd.init
+  * d/rules: set LC_ALL=C.UTF-8 for reproduciblity (Closes: #1082358)
+  * refactor the unshare backend as /usr/libexec/sbuild-usernsexec
+
+  [ Helmut Grohne ]
+  * sbuild-usernsexec: avoid getpwnam inside the chroot
+
+  [ Grzegorz Szymaszek ]
+  * man/sbuild-update.1: delete clean from an example
+
+  [ Johannes Schauer Marin Rodrigues ]
+  * add .perltidyrc
+  * lib/Sbuild/Build.pm: when auto-adding deb-src to EXTRA_REPOSITORIES,
+    consider sources.list entries unique by Repo-URI, Codename and Component
+
+  [ Jochen Sprickerhof ]
+  * Remove unused use
+  * unshare: mkdir before bind mounting
+
+  [ Johannes Schauer Marin Rodrigues ]
+  * bin/sbuild-usernsexec: let make_path croak() by itself on error.
+    Thanks to Guillem Jover
+
+ -- Jochen Sprickerhof <jspricke@debian.org>  Wed, 02 Oct 2024 14:59:15 +0200
 
 sbuild (0.85.11) unstable; urgency=medium
 
