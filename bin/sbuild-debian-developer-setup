@@ -47,6 +47,10 @@ print "the unshare calls.\n";
 
 my $username;
 
+if (defined($ENV{SUDO_USER}) && defined($ENV{DOAS_USER})) {
+	die("Both SUDO_USER and DOAS_USER are set, this is unexpected, aborting!");
+}
+
 $username //= $ENV{SUDO_USER};
 $username //= $ENV{DOAS_USER};
 if (!defined($username)) {
