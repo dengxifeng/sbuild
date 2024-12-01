@@ -50,7 +50,6 @@ use Sbuild qw($devnull binNMU_version copy isin debug send_mail
 use Sbuild::Base;
 use Sbuild::ChrootInfoSchroot;
 use Sbuild::ChrootInfoUnshare;
-use Sbuild::ChrootInfoSudo;
 use Sbuild::ChrootInfoAutopkgtest;
 use Sbuild::ChrootRoot;
 use Sbuild::Sysconfig qw($version $release_date);
@@ -444,7 +443,10 @@ sub run_chroot_session {
 			$chroot_info
 			  = Sbuild::ChrootInfoUnshare->new($self->get('Config'));
 		} else {
-			$chroot_info = Sbuild::ChrootInfoSudo->new($self->get('Config'));
+			Sbuild::Exception::Build->throw(
+				error     => "CHROOT_MODE=sudo (or unset) is unsupported",
+				failstage => "create-session"
+			);
 		}
 
 		my $host = $self->get('Host');

@@ -102,8 +102,8 @@ sub setup ($$$) {
 		require Sbuild::ChrootInfoUnshare;
 		$chroot_info = Sbuild::ChrootInfoUnshare->new($conf);
 	} else {
-		require Sbuild::ChrootInfoSudo;
-		$chroot_info = Sbuild::ChrootInfoSudo->new($conf);
+		print STDERR "CHROOT_MODE=sudo (or unset) is unsupported\n";
+		return undef;
 	}
 
 	my $session;
