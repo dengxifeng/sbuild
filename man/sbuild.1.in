@@ -68,6 +68,7 @@ sbuild \- build debian packages from source
 .RB [ \-\-purge\-session=\fPpurge-mode\fP ]
 .RB [ \-b \[or] \-\-batch]
 .RB [ \-n \[or] \-\-nolog ]
+.RB [ \-\-hide-log-sections=\fPsections\fP ]
 .RB [ \-\-clean\-source ]
 .RB [ \-\-no\-clean\-source ]
 .RB [ \-\-run\-lintian ]
@@ -496,6 +497,16 @@ for more information.
 Do not create a package log file in the \fI$log_dir\fP directory and no build
 log file, but print everything to stdout. Also do not send any log mails.
 This command line option sets the \fBNOLOG\fP configuration variable. See
+.BR sbuild.conf (5)
+for more information.
+.TP
+.BR "\-\-hide-log-sections=\fIsection1,section2,...\fP"
+Prevent selected log sections from being printed to standard output. Supported
+section names that can be hidden are: postbuild, cleanup, changes, buildinfo,
+contents and summary. Multiple section names are separated by commas.
+This option can be passed multiple times.
+This command line option sets the \fBLOG_HIDDEN_SECTIONS\fP configuration
+variable. See
 .BR sbuild.conf (5)
 for more information.
 .TP

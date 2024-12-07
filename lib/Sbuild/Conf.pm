@@ -731,6 +731,15 @@ $unshare_mmdebstrap_extra_args = [
 				return $log_dir_available;
 			}
 		},
+		'LOG_HIDDEN_SECTIONS' => {
+			TYPE    => 'ARRAY:STRING',
+			VARNAME => 'log_hidden_sections',
+			GROUP   => 'Logging options',
+			DEFAULT => [],
+			HELP    =>
+'Log sections to prevent from being printed to standard output. Supported section names that can be hidden are: postbuild, cleanup, changes, buildinfo, contents and summary.',
+			CLI_OPTIONS => ['--hide-log-sections'],
+		},
 		'MAILTO' => {
 			TYPE    => 'STRING',
 			VARNAME => 'mailto',

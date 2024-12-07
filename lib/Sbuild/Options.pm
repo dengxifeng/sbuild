@@ -351,6 +351,9 @@ sub set_options {
 			$self->set_conf('MAILTO',               $_[1]);
 			$self->set_conf('MAILTO_FORCED_BY_CLI', "yes");
 		},
+		"hide-log-sections=s" => sub {
+			$self->push_conf('LOG_HIDDEN_SECTIONS', split(/,/, $_[1]));
+		},
 		"n|nolog" => sub {
 			$self->set_conf('NOLOG', 1);
 		},

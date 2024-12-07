@@ -1028,7 +1028,10 @@ sub run_fetch_install_packages {
 		# because they might need files that are not available on the host,
 		# for example the .dsc which might have been downloaded
 		if ($self->get('Pkg Status') eq "successful") {
-			$self->log_subsection_t("Post Build", time);
+			if (!grep { $_ eq "postbuild" }
+				@{ $self->get_conf('LOG_HIDDEN_SECTIONS') }) {
+				$self->log_subsection_t("Post Build", time);
+			}
 
 			# Run piuparts.
 			$self->check_abort();
@@ -1133,7 +1136,10 @@ sub run_fetch_install_packages {
 		}
 	}
 
-	$self->log_subsection_t("Cleanup", time);
+	if (!grep { $_ eq "cleanup" } @{ $self->get_conf('LOG_HIDDEN_SECTIONS') })
+	{
+		$self->log_subsection_t("Cleanup", time);
+	}
 	my $session  = $self->get('Session');
 	my $resolver = $self->get('Dependency Resolver');
 
@@ -3096,7 +3102,10 @@ sub build {
 		return 0;
 	}
 
-	$self->log_subsection_t("Changes", time);
+	if (!grep { $_ eq "changes" } @{ $self->get_conf('LOG_HIDDEN_SECTIONS') })
+	{
+		$self->log_subsection_t("Changes", time);
+	}
 
 	# we use an anonymous subroutine so that the referenced variables are
 	# automatically rebound to their current values
@@ -3138,7 +3147,10 @@ sub build {
 				}
 			}
 		} else {
-			$pchanges->output(\*STDOUT);
+			if (!grep { $_ eq "changes" }
+				@{ $self->get_conf('LOG_HIDDEN_SECTIONS') }) {
+				$pchanges->output(\*STDOUT);
+			}
 			$pchanges->output(\*$F2);
 
 			close($F2);
@@ -3173,7 +3185,10 @@ sub build {
 	my @cfiles;
 	if ($session->test_regular_file_readable("$build_dir/$changes")) {
 		my (@do_dists, @saved_dists);
-		$self->log_subsubsection("$changes:");
+		if (!grep { $_ eq "changes" }
+			@{ $self->get_conf('LOG_HIDDEN_SECTIONS') }) {
+			$self->log_subsubsection("$changes:");
+		}
 
 		my $pchanges = &$copy_changes($changes);
 		$self->set('Changes File', $self->get_conf('BUILD_DIR') . "/$changes");
@@ -3229,45 +3244,52 @@ sub build {
 		my $pchanges = &$copy_changes($so_changes);
 	}
 
-	$self->log_subsection_t("Buildinfo", time);
+	if (!grep { $_ eq "buildinfo" }
+		@{ $self->get_conf('LOG_HIDDEN_SECTIONS') }) {
+		$self->log_subsection_t("Buildinfo", time);
 
-	foreach (@cfiles) {
-		my $deb = "$build_dir/$_";
-		next if $deb !~ /\.buildinfo$/;
-		my $buildinfo = $session->read_file($deb);
-		if (!$buildinfo) {
-			$self->log_error("Cannot read $deb\n");
-		} else {
-			$self->log($buildinfo);
-			$self->log("\n");
+		foreach (@cfiles) {
+			my $deb = "$build_dir/$_";
+			next if $deb !~ /\.buildinfo$/;
+			my $buildinfo = $session->read_file($deb);
+			if (!$buildinfo) {
+				$self->log_error("Cannot read $deb\n");
+			} else {
+				$self->log($buildinfo);
+				$self->log("\n");
+			}
 		}
 	}
 
-	$self->log_subsection_t("Package contents", time);
+	if (!grep { $_ eq "contents" } @{ $self->get_conf('LOG_HIDDEN_SECTIONS') })
+	{
+		$self->log_subsection_t("Package contents", time);
 
-	my @debcfiles = @cfiles;
-	foreach (@debcfiles) {
-		my $deb = "$build_dir/$_";
-		next if $deb !~ /(\Q$host_arch\E|all)\.(udeb|deb)$/;
+		my @debcfiles = @cfiles;
+		foreach (@debcfiles) {
+			my $deb = "$build_dir/$_";
+			next if $deb !~ /(\Q$host_arch\E|all)\.(udeb|deb)$/;
 
-		$self->log_subsubsection("$_");
-		my $dpkg_info
-		  = $session->read_command({ COMMAND => ["dpkg", "--info", $deb] });
-		if (!$dpkg_info) {
-			$self->log_error("Can't spawn dpkg: $! -- can't dump info\n");
-		} else {
-			$self->log($dpkg_info);
+			$self->log_subsubsection("$_");
+			my $dpkg_info
+			  = $session->read_command(
+				{ COMMAND => ["dpkg", "--info", $deb] });
+			if (!$dpkg_info) {
+				$self->log_error("Can't spawn dpkg: $! -- can't dump info\n");
+			} else {
+				$self->log($dpkg_info);
+			}
+			$self->log("\n");
+			my $dpkg_contents = $session->read_command({
+					COMMAND =>
+					  ["sh", "-c", "dpkg --contents $deb 2>&1 | sort -k6"] });
+			if (!$dpkg_contents) {
+				$self->log_error("Can't spawn dpkg: $! -- can't dump info\n");
+			} else {
+				$self->log($dpkg_contents);
+			}
+			$self->log("\n");
 		}
-		$self->log("\n");
-		my $dpkg_contents = $session->read_command({
-				COMMAND => ["sh", "-c", "dpkg --contents $deb 2>&1 | sort -k6"]
-			});
-		if (!$dpkg_contents) {
-			$self->log_error("Can't spawn dpkg: $! -- can't dump info\n");
-		} else {
-			$self->log($dpkg_contents);
-		}
-		$self->log("\n");
 	}
 
 	foreach (@cfiles) {
@@ -3854,17 +3876,20 @@ sub close_build_log {
 		$self->set_status('failed');
 	}
 
-	$self->log_subsection_t('Summary', time);
-	$self->generate_stats();
-	$self->log_stats();
+	if (!grep { $_ eq "summary" } @{ $self->get_conf('LOG_HIDDEN_SECTIONS') })
+	{
+		$self->log_subsection_t('Summary', time);
+		$self->generate_stats();
+		$self->log_stats();
 
-	$self->log_sep();
-	$self->log("Finished at ${date}\n");
-	$self->log(
-		sprintf(
-			"Build needed %02d:%02d:%02d, %s disk space\n",
-			$hours, $minutes, $seconds, $space
-		));
+		$self->log_sep();
+		$self->log("Finished at ${date}\n");
+		$self->log(
+			sprintf(
+				"Build needed %02d:%02d:%02d, %s disk space\n",
+				$hours, $minutes, $seconds, $space
+			));
+	}
 
 	if ($self->get_status() eq "successful") {
 		if (length $self->get_conf('KEY_ID')) {
