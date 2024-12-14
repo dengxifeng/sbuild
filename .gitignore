@@ -28,3 +28,4 @@ ChangeLog
 etc/buildd.conf
 etc/sbuild.conf
 scripts/test-driver
+.tidyall.d/
