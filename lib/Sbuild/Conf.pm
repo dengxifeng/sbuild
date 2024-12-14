@@ -201,14 +201,6 @@ sub setup ($) {
 'Build profiles. Separated by spaces. Defaults to the value of the DEB_BUILD_PROFILES environment variable when building natively and to the cross and nocheck profiles when cross-building.',
 			CLI_OPTIONS => ['--profiles']
 		},
-		'NOLOG' => {
-			TYPE        => 'BOOL',
-			VARNAME     => 'nolog',
-			GROUP       => 'Logging options',
-			DEFAULT     => 0,
-			HELP        => 'Disable use of log file',
-			CLI_OPTIONS => ['-n', '--nolog']
-		},
 		'SUDO' => {
 			TYPE    => 'STRING',
 			VARNAME => 'sudo',
@@ -656,6 +648,14 @@ $unshare_mmdebstrap_extra_args = [
 			GROUP   => 'Build options',
 			DEFAULT => ['-us', '-uc'],
 			HELP    => 'Additional signing options for dpkg-buildpackage'
+		},
+		'NOLOG' => {
+			TYPE        => 'BOOL',
+			VARNAME     => 'nolog',
+			GROUP       => 'Logging options',
+			DEFAULT     => 0,
+			HELP        => 'Disable use of log file',
+			CLI_OPTIONS => ['-n', '--nolog']
 		},
 		'LOG_DIR' => {
 			TYPE    => 'STRING',
