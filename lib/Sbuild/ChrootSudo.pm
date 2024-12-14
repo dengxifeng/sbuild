@@ -39,8 +39,8 @@ BEGIN {
 }
 
 sub new {
-    my $class = shift;
-    my $conf = shift;
+    my $class     = shift;
+    my $conf      = shift;
     my $chroot_id = shift;
 
     my $self = $class->SUPER::new($conf, $chroot_id);
@@ -50,7 +50,7 @@ sub new {
 }
 
 sub begin_session {
-    my $self = shift;
+    my $self   = shift;
     my $chroot = $self->get('Chroot ID');
 
     return 0 if !defined $chroot;
@@ -58,19 +58,20 @@ sub begin_session {
     my $info = $self->get('Chroots')->get_info($chroot);
 
     print STDERR "Setting up chroot $chroot\n"
-	if $self->get_conf('DEBUG');
+      if $self->get_conf('DEBUG');
 
-    if (defined($info) &&
-	defined($info->{'Location'}) && -d $info->{'Location'}) {
-	$self->set('Priority', $info->{'Priority'});
-	$self->set('Location', $info->{'Location'});
-	$self->set('Session Purged', $info->{'Session Purged'});
+    if (   defined($info)
+        && defined($info->{'Location'})
+        && -d $info->{'Location'}) {
+        $self->set('Priority',       $info->{'Priority'});
+        $self->set('Location',       $info->{'Location'});
+        $self->set('Session Purged', $info->{'Session Purged'});
     } else {
-	die $self->get('Chroot ID') . " chroot does not exist\n";
+        die $self->get('Chroot ID') . " chroot does not exist\n";
     }
 
     if ($self->get('Location') ne '/') {
-	return 0 if !$self->_setup_options();
+        return 0 if !$self->_setup_options();
     }
 
     return 1;
@@ -85,34 +86,39 @@ sub end_session {
 }
 
 sub get_command_internal {
-    my $self = shift;
+    my $self    = shift;
     my $options = shift;
 
     # Command to run. If I have a string, use it. Otherwise use the list-ref
     my $command = $options->{'INTCOMMAND_STR'} // $options->{'INTCOMMAND'};
 
-    my $user = $options->{'USER'};          # User to run command under
-    my $dir;                                # Directory to use (optional)
-    $dir = $self->get('Defaults')->{'DIR'} if
-	(defined($self->get('Defaults')) &&
-	 defined($self->get('Defaults')->{'DIR'}));
-    $dir = $options->{'DIR'} if
-	defined($options->{'DIR'}) && $options->{'DIR'};
+    my $user = $options->{'USER'};    # User to run command under
+    my $dir;                          # Directory to use (optional)
+    $dir = $self->get('Defaults')->{'DIR'}
+      if ( defined($self->get('Defaults'))
+        && defined($self->get('Defaults')->{'DIR'}));
+    $dir = $options->{'DIR'}
+      if defined($options->{'DIR'}) && $options->{'DIR'};
 
     if (!defined $user || $user eq "") {
-	$user = $self->get_conf('USERNAME');
+        $user = $self->get_conf('USERNAME');
     }
 
     my @cmdline;
 
     if (!defined($dir)) {
-	$dir = '/';
+        $dir = '/';
     }
 
-    @cmdline = ($self->get_conf('SUDO'), '/usr/sbin/chroot', $self->get('Location'),
-		$self->get_conf('SU'), "$user", '-s');
+    @cmdline = (
+        $self->get_conf('SUDO'),
+        '/usr/sbin/chroot',
+        $self->get('Location'),
+        $self->get_conf('SU'),
+        "$user", '-s'
+    );
 
-    if( ref $command ) {
+    if (ref $command) {
         my $shellcommand;
         foreach (@$command) {
             my $tmp = $_;
@@ -122,16 +128,19 @@ sub get_command_internal {
                 $shellcommand = shellescape $tmp;
             }
         }
-        push(@cmdline, '/bin/sh', '-c', "cd " . (shellescape $dir) . " && $shellcommand");
+        push(@cmdline,
+            '/bin/sh', '-c', "cd " . (shellescape $dir) . " && $shellcommand");
     } else {
-        push(@cmdline, '/bin/sh', '-c', "cd " . (shellescape $dir) . " && ( $command )");
+        push(@cmdline,
+            '/bin/sh', '-c', "cd " . (shellescape $dir) . " && ( $command )");
     }
 
     $options->{'USER'} = $user;
-    $options->{'COMMAND'} = ref($command) ? $command : [split(/\s+/, $command)];
+    $options->{'COMMAND'}
+      = ref($command) ? $command : [split(/\s+/, $command)];
     $options->{'EXPCOMMAND'} = \@cmdline;
-    $options->{'CHDIR'} = undef;
-    $options->{'DIR'} = $dir;
+    $options->{'CHDIR'}      = undef;
+    $options->{'DIR'}        = $dir;
 }
 
 1;

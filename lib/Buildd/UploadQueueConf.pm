@@ -56,27 +56,27 @@ sub setup ($) {
     my $conf = shift;
 
     my $validate_directory_in_home = sub {
-	my $conf = shift;
-	my $entry = shift;
-	my $key = $entry->{'NAME'};
-	my $directory = $conf->get($key);
-	my $home_directory = $conf->get('HOME');
+        my $conf           = shift;
+        my $entry          = shift;
+        my $key            = $entry->{'NAME'};
+        my $directory      = $conf->get($key);
+        my $home_directory = $conf->get('HOME');
 
-	die "$key directory is not defined"
-	    if !defined($directory) || !$directory;
+        die "$key directory is not defined"
+          if !defined($directory) || !$directory;
 
-	die "$key directory '$home_directory/$directory' does not exist"
-	    if !-d $home_directory . "/" . $directory;
+        die "$key directory '$home_directory/$directory' does not exist"
+          if !-d $home_directory . "/" . $directory;
     };
 
     my %dupload_queue_keys = (
-	'DUPLOAD_LOCAL_QUEUE_DIR'		=> {
-	    CHECK => $validate_directory_in_home,
-	    DEFAULT => 'upload'
-	},
-	'DUPLOAD_ARCHIVE_NAME'		=> {
-	    DEFAULT => 'anonymous-ftp-master'
-	},
+        'DUPLOAD_LOCAL_QUEUE_DIR' => {
+            CHECK   => $validate_directory_in_home,
+            DEFAULT => 'upload'
+        },
+        'DUPLOAD_ARCHIVE_NAME' => {
+            DEFAULT => 'anonymous-ftp-master'
+        },
     );
 
     $conf->set_allowed_keys(\%dupload_queue_keys);
@@ -89,7 +89,7 @@ sub read_hash ($$) {
     my $data = shift;
 
     for my $key (keys %$data) {
-	$conf->set($key, $data->{$key});
+        $conf->set($key, $data->{$key});
     }
 }
 

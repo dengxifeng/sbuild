@@ -57,90 +57,90 @@ sub setup ($) {
     my $conf = shift;
 
     my $validate_directory_in_home = sub {
-	my $conf = shift;
-	my $entry = shift;
-	my $key = $entry->{'NAME'};
-	my $directory = $conf->get($key);
-	my $home_directory = $conf->get('HOME');
+        my $conf           = shift;
+        my $entry          = shift;
+        my $key            = $entry->{'NAME'};
+        my $directory      = $conf->get($key);
+        my $home_directory = $conf->get('HOME');
 
-	die "$key directory is not defined"
-	    if !defined($directory) || !$directory;
+        die "$key directory is not defined"
+          if !defined($directory) || !$directory;
 
-	die "$key directory '$home_directory/$directory' does not exist"
-	    if !-d $home_directory . "/" . $directory;
+        die "$key directory '$home_directory/$directory' does not exist"
+          if !-d $home_directory . "/" . $directory;
     };
 
     my $arch = $conf->get('ARCH');
 
     my %buildd_dist_keys = (
-	'DIST_NAME'				=> {
-	    DEFAULT => 'unstable'
-	},
-	'BUILT_ARCHITECTURE'			=> {
-	    DEFAULT => undef,
-	},
-	'SBUILD_CHROOT'                         => {
-	    DEFAULT => undef,
-	},
-	'WANNA_BUILD_SSH_HOST'			=> {
-	    DEFAULT => 'buildd.debian.org'
-	},
-	'WANNA_BUILD_SSH_USER'			=> {
-	    DEFAULT => 'buildd_' . $arch
-	},
-	'WANNA_BUILD_SSH_SOCKET'		=> {
-	    DEFAULT => undef
-	},
-	'WANNA_BUILD_SSH_OPTIONS'		=> {
-	    DEFAULT => []
-	},
-	'WANNA_BUILD_DB_NAME'			=> {
-	    DEFAULT => undef,
-	},
-	'WANNA_BUILD_DB_USER'			=> {
-	    DEFAULT => $Buildd::username
-	},
-	'WANNA_BUILD_API'			=> {
-	    DEFAULT => undef,
-	},
-	'WANNA_BUILD_MIN_AGE'			=> {
-	    DEFAULT => undef,
-	},
-	'DUPLOAD_LOCAL_QUEUE_DIR'		=> {
-	    CHECK => $validate_directory_in_home,
-	    DEFAULT => 'upload'
-	},
-	'NO_AUTO_BUILD'				=> {
-	    DEFAULT => []
-	},
-	'WEAK_NO_AUTO_BUILD'			=> {
-	    DEFAULT => []
-	},
-	'NO_BUILD_REGEX'			=> {
-	    DEFAULT => undef
-	},
-	'BUILD_REGEX'				=> {
-	    DEFAULT => undef
-	},
-	'LOGS_MAILED_TO'			=> {
-	    DEFAULT => undef
-	},
-	'LOGS_MAIL_ALSO'			=> {
-	    DEFAULT => undef
-	},
-	'BUILD_DEP_RESOLVER'			=> {
-	    DEFAULT => undef
-	},
-	'SIGN_WITH'				=> {
-	    DEFAULT => undef
-	},
-	'MAINTAINER_NAME'			=> {
-	    DEFAULT => undef
-	},
-	'MAILFROM'				=> {
-	    DEFAULT => undef
-	},
-        );
+        'DIST_NAME' => {
+            DEFAULT => 'unstable'
+        },
+        'BUILT_ARCHITECTURE' => {
+            DEFAULT => undef,
+        },
+        'SBUILD_CHROOT' => {
+            DEFAULT => undef,
+        },
+        'WANNA_BUILD_SSH_HOST' => {
+            DEFAULT => 'buildd.debian.org'
+        },
+        'WANNA_BUILD_SSH_USER' => {
+            DEFAULT => 'buildd_' . $arch
+        },
+        'WANNA_BUILD_SSH_SOCKET' => {
+            DEFAULT => undef
+        },
+        'WANNA_BUILD_SSH_OPTIONS' => {
+            DEFAULT => []
+        },
+        'WANNA_BUILD_DB_NAME' => {
+            DEFAULT => undef,
+        },
+        'WANNA_BUILD_DB_USER' => {
+            DEFAULT => $Buildd::username
+        },
+        'WANNA_BUILD_API' => {
+            DEFAULT => undef,
+        },
+        'WANNA_BUILD_MIN_AGE' => {
+            DEFAULT => undef,
+        },
+        'DUPLOAD_LOCAL_QUEUE_DIR' => {
+            CHECK   => $validate_directory_in_home,
+            DEFAULT => 'upload'
+        },
+        'NO_AUTO_BUILD' => {
+            DEFAULT => []
+        },
+        'WEAK_NO_AUTO_BUILD' => {
+            DEFAULT => []
+        },
+        'NO_BUILD_REGEX' => {
+            DEFAULT => undef
+        },
+        'BUILD_REGEX' => {
+            DEFAULT => undef
+        },
+        'LOGS_MAILED_TO' => {
+            DEFAULT => undef
+        },
+        'LOGS_MAIL_ALSO' => {
+            DEFAULT => undef
+        },
+        'BUILD_DEP_RESOLVER' => {
+            DEFAULT => undef
+        },
+        'SIGN_WITH' => {
+            DEFAULT => undef
+        },
+        'MAINTAINER_NAME' => {
+            DEFAULT => undef
+        },
+        'MAILFROM' => {
+            DEFAULT => undef
+        },
+    );
 
     $conf->set_allowed_keys(\%buildd_dist_keys);
 
@@ -152,7 +152,7 @@ sub read_hash($$) {
     my $data = shift;
 
     for my $key (keys %$data) {
-	$conf->set($key, $data->{$key});
+        $conf->set($key, $data->{$key});
     }
 }
 

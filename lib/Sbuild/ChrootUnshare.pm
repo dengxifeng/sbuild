@@ -28,7 +28,7 @@ use Sbuild::Utility;
 use File::Temp qw(mkdtemp tempfile);
 use File::Path qw(make_path);
 use File::Copy;
-use Cwd qw(abs_path);
+use Cwd    qw(abs_path);
 use Sbuild qw(shellescape);
 
 BEGIN {
@@ -41,11 +41,9 @@ BEGIN {
     @EXPORT = qw();
 }
 
-
-
 sub new {
-    my $class = shift;
-    my $conf = shift;
+    my $class     = shift;
+    my $conf      = shift;
     my $chroot_id = shift;
 
     my $self = $class->SUPER::new($conf, $chroot_id);
@@ -515,31 +513,32 @@ sub end_session {
     my @idmap = read_subuid_subgid;
 
     if (defined($self->get('Tarball'))) {
-	my ($tmpfh, $tmpfile) = tempfile("XXXXXX");
-	my @program_list = ("/bin/tar", "-c", "-C", $self->get('Session ID'));
-	push @program_list, get_tar_compress_options($self->get('Tarball'));
-	push @program_list, './';
+        my ($tmpfh, $tmpfile) = tempfile("XXXXXX");
+        my @program_list = ("/bin/tar", "-c", "-C", $self->get('Session ID'));
+        push @program_list, get_tar_compress_options($self->get('Tarball'));
+        push @program_list, './';
 
-	print "I: Creating tarball...\n";
+        print "I: Creating tarball...\n";
         open(
             my $in, '-|',
             "/usr/libexec/sbuild-usernsexec",
             (map { join ":", @{$_} } @idmap),
             "--", @program_list
         ) // die "could not exec tar";
-	if (copy($in, $tmpfile) != 1 ) {
-	    die "unable to copy: $!\n";
-	}
-	close($in) or die "Could not create chroot tarball: $?\n";
+        if (copy($in, $tmpfile) != 1) {
+            die "unable to copy: $!\n";
+        }
+        close($in) or die "Could not create chroot tarball: $?\n";
 
-	move("$tmpfile", $self->get('Tarball'));
-	chmod 0644, $self->get('Tarball');
+        move("$tmpfile", $self->get('Tarball'));
+        chmod 0644, $self->get('Tarball');
 
-	print "I: Done creating " . $self->get('Tarball') . "\n";
+        print "I: Done creating " . $self->get('Tarball') . "\n";
     }
 
-    print STDERR "Cleaning up chroot (session id " . $self->get('Session ID') . ")\n"
-    if $self->get_conf('DEBUG');
+    print STDERR "Cleaning up chroot (session id "
+      . $self->get('Session ID') . ")\n"
+      if $self->get_conf('DEBUG');
 
     # this looks like a recipe for disaster, but since we execute "rm -rf" with
     # lxc-usernsexec, we only have permission to delete the files that were
@@ -549,16 +548,16 @@ sub end_session {
         (map { join ":", @{$_} } @idmap),
         '--', 'rm', '-rf', $self->get('Session ID'));
     if ($self->get_conf('DEBUG')) {
-	printf STDERR "running @cmd\n";
+        printf STDERR "running @cmd\n";
     }
     system(@cmd);
     # we ignore the exit status, because the command will fail to remove the
     # unpack directory itself because of insufficient permissions
 
-    if(-d $self->get('Session ID') && !rmdir($self->get('Session ID'))) {
-	print STDERR "unable to remove " . $self->get('Session ID') . ": $!\n";
-	$self->set('Session ID', "");
-	return 0;
+    if (-d $self->get('Session ID') && !rmdir($self->get('Session ID'))) {
+        print STDERR "unable to remove " . $self->get('Session ID') . ": $!\n";
+        $self->set('Session ID', "");
+        return 0;
     }
 
     $self->set('Session ID', "");
@@ -567,27 +566,28 @@ sub end_session {
 }
 
 sub _get_exec_argv {
-    my $self = shift;
-    my $dir = shift;
-    my $user = shift;
+    my $self            = shift;
+    my $dir             = shift;
+    my $user            = shift;
     my $disable_network = shift // 0;
-    my $disable_setsid = shift // 0;
+    my $disable_setsid  = shift // 0;
 
     # Detect whether linux32 personality might be needed
     my %personalities = (
-	'armel:arm64'     => 1,
-	'armhf:arm64'     => 1,
-	'i386:amd64'      => 1,
-	'mipsel:mips64el' => 1,
-	'powerpc:ppc64'   => 1,
-	's390:s390x'      => 1,
-	'sparc:sparc64'   => 1,
+        'armel:arm64'     => 1,
+        'armhf:arm64'     => 1,
+        'i386:amd64'      => 1,
+        'mipsel:mips64el' => 1,
+        'powerpc:ppc64'   => 1,
+        's390:s390x'      => 1,
+        'sparc:sparc64'   => 1,
     );
-    my $linux32 = exists $personalities{($self->get_conf('BUILD_ARCH') . ':' . $self->get_conf('ARCH'))};
+    my $linux32 = exists $personalities{ (
+            $self->get_conf('BUILD_ARCH') . ':' . $self->get_conf('ARCH')) };
 
     my @bind_mounts = ();
-    for my $entry (@{$self->get_conf('UNSHARE_BIND_MOUNTS')}) {
-	push @bind_mounts, $entry->{directory}, $entry->{mountpoint};
+    for my $entry (@{ $self->get_conf('UNSHARE_BIND_MOUNTS') }) {
+        push @bind_mounts, $entry->{directory}, $entry->{mountpoint};
     }
 
     return (
@@ -597,8 +597,8 @@ sub _get_exec_argv {
         "LOGNAME=$user",
         "/usr/libexec/sbuild-usernsexec",
         '--pivotroot',
-        $linux32         ? ('--32bit') : (),
-        $disable_network ? ('--nonet') : (),
+        $linux32         ? ('--32bit')    : (),
+        $disable_network ? ('--nonet')    : (),
         $disable_setsid  ? ('--nosetsid') : (),
         (map { join ":", @{$_} } read_subuid_subgid),
         $self->get('Session ID'),
@@ -612,61 +612,62 @@ sub _get_exec_argv {
 sub get_internal_exec_string {
     my $self = shift;
 
-    return join " ", (map
-	{ shellescape $_ }
-	$self->_get_exec_argv('/', 'root'));
+    return join " ",
+      (map { shellescape $_ } $self->_get_exec_argv('/', 'root'));
 }
 
 sub get_command_internal {
-    my $self = shift;
+    my $self    = shift;
     my $options = shift;
 
     # Command to run. If I have a string, use it. Otherwise use the list-ref
     my $command = $options->{'INTCOMMAND_STR'} // $options->{'INTCOMMAND'};
 
-    my $user = $options->{'USER'};          # User to run command under
-    my $dir;                                # Directory to use (optional)
-    $dir = $self->get('Defaults')->{'DIR'} if
-    (defined($self->get('Defaults')) &&
-	defined($self->get('Defaults')->{'DIR'}));
-    $dir = $options->{'DIR'} if
-    defined($options->{'DIR'}) && $options->{'DIR'};
+    my $user = $options->{'USER'};    # User to run command under
+    my $dir;                          # Directory to use (optional)
+    $dir = $self->get('Defaults')->{'DIR'}
+      if ( defined($self->get('Defaults'))
+        && defined($self->get('Defaults')->{'DIR'}));
+    $dir = $options->{'DIR'}
+      if defined($options->{'DIR'}) && $options->{'DIR'};
 
     if (!defined $user || $user eq "") {
-	$user = $self->get_conf('USERNAME');
+        $user = $self->get_conf('USERNAME');
     }
 
     if (!defined($dir)) {
-	$dir = '/';
+        $dir = '/';
     }
 
     my $disable_network = 0;
-    if (defined($options->{'ENABLE_NETWORK'}) && $options->{'ENABLE_NETWORK'} == 0) {
-	$disable_network = 1;
+    if (defined($options->{'ENABLE_NETWORK'})
+        && $options->{'ENABLE_NETWORK'} == 0) {
+        $disable_network = 1;
     }
     my $disable_setsid = 1;
     if (defined($options->{'SETSID'}) && $options->{'SETSID'} == 1) {
-	$disable_setsid = 0;
+        $disable_setsid = 0;
     }
 
-    my @cmdline = $self->_get_exec_argv($dir, $user, $disable_network, $disable_setsid);
+    my @cmdline
+      = $self->_get_exec_argv($dir, $user, $disable_network, $disable_setsid);
     if (ref $command) {
-	push @cmdline, @$command;
+        push @cmdline, @$command;
     } else {
-	push @cmdline, ('/bin/sh', '-c', $command);
-	$command = [split(/\s+/, $command)];
+        push @cmdline, ('/bin/sh', '-c', $command);
+        $command = [split(/\s+/, $command)];
     }
-    $options->{'USER'} = $user;
-    $options->{'COMMAND'} = $command;
+    $options->{'USER'}       = $user;
+    $options->{'COMMAND'}    = $command;
     $options->{'EXPCOMMAND'} = \@cmdline;
-    $options->{'CHDIR'} = undef;
-    $options->{'DIR'} = $dir;
+    $options->{'CHDIR'}      = undef;
+    $options->{'DIR'}        = $dir;
 }
 
 # create users from outside the chroot so we don't need user/groupadd inside.
 sub useradd {
-    my $self = shift;
-    my @args = @_;
+    my $self    = shift;
+    my @args    = @_;
     my $rootdir = $self->get('Session ID');
     return system(
         "/usr/libexec/sbuild-usernsexec",
@@ -681,8 +682,8 @@ sub useradd {
 }
 
 sub groupadd {
-    my $self = shift;
-    my @args = @_;
+    my $self    = shift;
+    my @args    = @_;
     my $rootdir = $self->get('Session ID');
     return system(
         "/usr/libexec/sbuild-usernsexec",

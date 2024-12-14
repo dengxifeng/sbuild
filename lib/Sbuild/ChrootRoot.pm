@@ -38,7 +38,7 @@ BEGIN {
 
 sub new {
     my $class = shift;
-    my $conf = shift;
+    my $conf  = shift;
 
     my $self = $class->SUPER::new($conf, '/');
     bless($self, $class);

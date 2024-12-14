@@ -39,7 +39,7 @@ BEGIN {
 
 sub new {
     my $class = shift;
-    my $conf = shift;
+    my $conf  = shift;
 
     my $self = $class->SUPER::new($conf);
     bless($self, $class);
@@ -53,20 +53,20 @@ sub setup {
     my $self = shift;
 
     if (!$self->get('SETUP')) {
-	my $host = Sbuild::ChrootRoot->new($self->get('Config'));
-	$host->begin_session();
-	$host->set('Log Stream', $self->get('Log Stream'));
-	$self->set('Host', $host);
-	$self->set('SETUP', 1);
+        my $host = Sbuild::ChrootRoot->new($self->get('Config'));
+        $host->begin_session();
+        $host->set('Log Stream', $self->get('Log Stream'));
+        $self->set('Host',       $host);
+        $self->set('SETUP',      1);
     }
 }
 
 sub get_query {
     my $self = shift;
 
-    my @command = (@{$self->get_conf('WANNA_BUILD_SSH_CMD')}, 'wanna-build');
+    my @command = (@{ $self->get_conf('WANNA_BUILD_SSH_CMD') }, 'wanna-build');
     if ($self->get_conf('WANNA_BUILD_DB_NAME')) {
-	push(@command, "--database=" . $self->get_conf('WANNA_BUILD_DB_NAME'));
+        push(@command, "--database=" . $self->get_conf('WANNA_BUILD_DB_NAME'));
     } else {
         if ($self->get_conf('BUILT_ARCHITECTURE')) {
             push(@command, "--arch=" . $self->get_conf('BUILT_ARCHITECTURE'));
@@ -76,7 +76,7 @@ sub get_query {
         }
     }
     push(@command, "--user=" . $self->get_conf('WANNA_BUILD_DB_USER'))
-	if $self->get_conf('WANNA_BUILD_DB_USER');
+      if $self->get_conf('WANNA_BUILD_DB_USER');
     push(@command, @_);
 
     return @command;
@@ -89,11 +89,11 @@ sub run_query {
 
     $self->setup();
 
-    my $pipe = $self->get('Host')->run_command(
-	{ COMMAND => [@command],
-	  USER => $self->get_conf('USERNAME'),
-	  PRIORITY => 0,
-	});
+    my $pipe = $self->get('Host')->run_command({
+        COMMAND  => [@command],
+        USER     => $self->get_conf('USERNAME'),
+        PRIORITY => 0,
+    });
 }
 
 sub pipe_query {
@@ -103,13 +103,13 @@ sub pipe_query {
 
     $self->setup();
 
-    my $pipe = $self->get('Host')->pipe_command(
-	{ COMMAND => [@command],
-	  USER => $self->get_conf('USERNAME'),
-	  PRIORITY => 0,
-          DIR => getcwd(),
-          STREAMERR => \*STDOUT,
-	});
+    my $pipe = $self->get('Host')->pipe_command({
+        COMMAND   => [@command],
+        USER      => $self->get_conf('USERNAME'),
+        PRIORITY  => 0,
+        DIR       => getcwd(),
+        STREAMERR => \*STDOUT,
+    });
 
     return $pipe;
 }
@@ -121,13 +121,13 @@ sub pipe_query_out {
 
     $self->setup();
 
-    my $pipe = $self->get('Host')->pipe_command(
-	{ COMMAND => [@command],
-	  USER => $self->get_conf('USERNAME'),
-	  PIPE => 'out',
-	  STREAMOUT => $devnull,
-	  PRIORITY => 0,
-	});
+    my $pipe = $self->get('Host')->pipe_command({
+        COMMAND   => [@command],
+        USER      => $self->get_conf('USERNAME'),
+        PIPE      => 'out',
+        STREAMOUT => $devnull,
+        PRIORITY  => 0,
+    });
 
     return $pipe;
 }

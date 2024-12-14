@@ -37,10 +37,10 @@ BEGIN {
 }
 
 sub new {
-    my $class = shift;
-    my $conf = shift;
+    my $class   = shift;
+    my $conf    = shift;
     my $session = shift;
-    my $host = shift;
+    my $host    = shift;
 
     my $self = $class->SUPER::new($conf, $session, $host);
     bless($self, $class);
@@ -53,29 +53,35 @@ sub install_deps {
     my $name = shift;
     my @pkgs = @_;
 
-    my $status = 0;
-    my $session = $self->get('Session');
+    my $status         = 0;
+    my $session        = $self->get('Session');
     my $dummy_pkg_name = $self->get_sbuild_dummy_pkg_name($name);
 
     # Call functions to setup an archive to install dummy package.
     $self->log_subsubsection("Setup apt archive");
 
     if (!$self->setup_apt_archive($dummy_pkg_name, @pkgs)) {
-	$self->log_error("Setting up apt archive failed\n");
-	return 0;
+        $self->log_error("Setting up apt archive failed\n");
+        return 0;
     }
 
     if (!$self->update_archive()) {
-	$self->log_error("Updating apt archive failed\n");
-	return 0;
+        $self->log_error("Updating apt archive failed\n");
+        return 0;
     }
 
-    $self->log_subsection("Install $name build dependencies (aspcud-based resolver)");
+    $self->log_subsection(
+        "Install $name build dependencies (aspcud-based resolver)");
     #install aspcud first:
     my (@aspcud_installed_packages, @aspcud_removed_packages);
-    if (!$self->run_apt('-y', \@aspcud_installed_packages, \@aspcud_removed_packages, 'install', 'apt-cudf', 'aspcud')) {
-	$self->log_warning('Could not install aspcud!');
-	goto cleanup;
+    if (
+        !$self->run_apt(
+            '-y',      \@aspcud_installed_packages, \@aspcud_removed_packages,
+            'install', 'apt-cudf',                  'aspcud'
+        )
+    ) {
+        $self->log_warning('Could not install aspcud!');
+        goto cleanup;
     }
     $self->set_installed(@aspcud_installed_packages);
     $self->set_removed(@aspcud_removed_packages);
@@ -87,20 +93,21 @@ sub install_deps {
     push @apt_args, 'install', $dummy_pkg_name;
 
     push @apt_args, '--solver', 'aspcud',
-	'-o', 'APT::Solver::Strict-Pinning=false',
-	'-o', 'APT::Solver::aspcud::Preferences='.$self->get_conf('ASPCUD_CRITERIA');
+      '-o', 'APT::Solver::Strict-Pinning=false',
+      '-o',
+      'APT::Solver::aspcud::Preferences=' . $self->get_conf('ASPCUD_CRITERIA');
 
     if (!$self->run_apt(@apt_args)) {
-	$self->log("Package installation failed\n");
-	if (defined ($self->get('Session')->get('Session Purged')) &&
-	    $self->get('Session')->get('Session Purged') == 1) {
-	    $self->log("Not removing build depends: cloned chroot in use\n");
-	} else {
-	    $self->set_installed(@instd);
-	    $self->set_removed(@rmvd);
-	    goto package_cleanup;
-	}
-	return 0;
+        $self->log("Package installation failed\n");
+        if (defined($self->get('Session')->get('Session Purged'))
+            && $self->get('Session')->get('Session Purged') == 1) {
+            $self->log("Not removing build depends: cloned chroot in use\n");
+        } else {
+            $self->set_installed(@instd);
+            $self->set_removed(@rmvd);
+            goto package_cleanup;
+        }
+        return 0;
     }
     $self->set_installed(@instd);
     $self->set_removed(@rmvd);
@@ -108,12 +115,13 @@ sub install_deps {
 
   package_cleanup:
     if ($status == 0) {
-	if (defined ($session->get('Session Purged')) &&
-	    $session->get('Session Purged') == 1) {
-	    $self->log("Not removing installed packages: cloned chroot in use\n");
-	} else {
-	    $self->uninstall_deps();
-	}
+        if (defined($session->get('Session Purged'))
+            && $session->get('Session Purged') == 1) {
+            $self->log(
+                "Not removing installed packages: cloned chroot in use\n");
+        } else {
+            $self->uninstall_deps();
+        }
     }
 
   cleanup:
@@ -131,35 +139,47 @@ sub purge_extra_packages {
     # we retrieve the list of installed Essential:yes packages because these
     # must not be removed
     my $pipe = $session->pipe_command({
-	    COMMAND => [ 'dpkg-query', '--showformat', '${Essential} ${Package}\\n', '--show' ],
-	    USER => $self->get_conf('BUILD_USER')
-	});
+            COMMAND => [
+                'dpkg-query',                 '--showformat',
+                '${Essential} ${Package}\\n', '--show'
+            ],
+            USER => $self->get_conf('BUILD_USER') });
     if (!$pipe) {
-	$self->log_error("unable to execute dpkg-query\n");
-	return 0;
+        $self->log_error("unable to execute dpkg-query\n");
+        return 0;
     }
     my @essential;
     while (my $line = <$pipe>) {
-	chomp $line;
-	if ($line !~ /^yes ([a-zA-Z0-9][a-zA-Z0-9+.-]*)$/) {
-	    next;
-	}
-	push @essential, "$1+";
+        chomp $line;
+        if ($line !~ /^yes ([a-zA-Z0-9][a-zA-Z0-9+.-]*)$/) {
+            next;
+        }
+        push @essential, "$1+";
     }
     close $pipe;
     if (scalar @essential == 0) {
-	$self->log_error("no essential packages found \n");
-	return 0;
+        $self->log_error("no essential packages found \n");
+        return 0;
     }
-    # the /dev/null prevents acpcud from even looking at external repositories, so all it can do is remove stuff
-    # it is also much faster that way
+# the /dev/null prevents acpcud from even looking at external repositories, so all it can do is remove stuff
+# it is also much faster that way
     my (@instd, @rmvd);
-    $self->run_apt("-yf", \@instd, \@rmvd, 'autoremove',
-	@essential, $self->get_sbuild_dummy_pkg_name('core') . '+', "$dummy_pkg_name+",
-	'--solver', 'aspcud',
-	'-o', 'APT::Solver::aspcud::Preferences=+removed',
-	'-o', 'Dir::State::Lists=/dev/null',
-	'--allow-remove-essential');
+    $self->run_apt(
+        "-yf",
+        \@instd,
+        \@rmvd,
+        'autoremove',
+        @essential,
+        $self->get_sbuild_dummy_pkg_name('core') . '+',
+        "$dummy_pkg_name+",
+        '--solver',
+        'aspcud',
+        '-o',
+        'APT::Solver::aspcud::Preferences=+removed',
+        '-o',
+        'Dir::State::Lists=/dev/null',
+        '--allow-remove-essential'
+    );
 }
 
 1;

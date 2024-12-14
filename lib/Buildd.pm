@@ -32,17 +32,18 @@ require Exporter;
 @Buildd::ISA = qw(Exporter);
 
 @Buildd::EXPORT = qw(unset_env lock_file unlock_file send_mail
- 		     ll_send_mail exitstatus isin);
+  ll_send_mail exitstatus isin);
 
 $Buildd::lock_interval = 15;
 $Buildd::max_lock_trys = 120;
 ($Buildd::progname = $0) =~ s,.*/,,;
 my @pwinfo = getpwuid($>);
 $Buildd::username = $pwinfo[0];
-$Buildd::gecos = $pwinfo[6];
+$Buildd::gecos    = $pwinfo[6];
 $Buildd::gecos =~ s/,.*$//;
 $Buildd::hostname = `/bin/hostname -f`;
-$Buildd::hostname =~ /^(\S+)$/; $Buildd::hostname = $1; # untaint
+$Buildd::hostname =~ /^(\S+)$/;
+$Buildd::hostname = $1;    # untaint
 
 sub isin ($@);
 sub unset_env ();
@@ -54,7 +55,7 @@ sub exitstatus ($);
 
 sub isin ($@) {
     my $val = shift;
-    return grep( $_ eq $val, @_ );
+    return grep($_ eq $val, @_);
 }
 
 sub unset_env () {
@@ -85,10 +86,10 @@ sub unset_env () {
 }
 
 sub lock_file ($;$) {
-    my $file = shift;
-    my $nowait = shift;
+    my $file     = shift;
+    my $nowait   = shift;
     my $lockfile = "$file.lock";
-    my $try = 0;
+    my $try      = 0;
     my $username = (getpwuid($<))[0] || $ENV{'LOGNAME'} || $ENV{'USER'};
 
     if (!defined($nowait)) {
@@ -96,42 +97,41 @@ sub lock_file ($;$) {
     }
 
   repeat:
-    if (!sysopen( F, $lockfile, O_WRONLY|O_CREAT|O_TRUNC|O_EXCL, 0644 )){
-	if ($! == EEXIST) {
-	    # lock file exists, wait
-	    goto repeat if !open( F, "<$lockfile" );
-	    my $line = <F>;
-	    close( F );
-	    # If this goes wrong it would be a spinlock and the world will
-	    # end.
-	    goto repeat if !defined( $line );
-	    if ($line !~ /^(\d+)\s+([\w\d.-]+)$/) {
-		warn "Bad lock file contents ($lockfile) -- still trying\n";
-	    }
-	    else {
-		my($pid, $user) = ($1, $2);
-		my $cnt = kill( 0, $pid );
-		if ($cnt == 0 && $! == ESRCH) {
-		    # process doesn't exist anymore, remove stale lock
-		    warn "Removing stale lock file $lockfile ".
-			" (pid $pid, user $user)\n";
-		    unlink( $lockfile );
-		    goto repeat;
-		} elsif ($cnt >= 1 and $nowait == 1) {
-		    # process exists.
-		    return 0;
-		}
-	    }
-	    if (++$try > $Buildd::max_lock_trys) {
-		warn "Lockfile $lockfile still present after ".
-		    "$Buildd::max_lock_trys * $Buildd::lock_interval ".
-		    " seconds -- giving up\n";
-		return 0;
-	    }
-	    sleep $Buildd::lock_interval;
-	    goto repeat;
-	}
-	die "$Buildd::progname: Can't create lock file $lockfile: $!\n";
+    if (!sysopen(F, $lockfile, O_WRONLY | O_CREAT | O_TRUNC | O_EXCL, 0644)) {
+        if ($! == EEXIST) {
+            # lock file exists, wait
+            goto repeat if !open(F, "<$lockfile");
+            my $line = <F>;
+            close(F);
+            # If this goes wrong it would be a spinlock and the world will
+            # end.
+            goto repeat if !defined($line);
+            if ($line !~ /^(\d+)\s+([\w\d.-]+)$/) {
+                warn "Bad lock file contents ($lockfile) -- still trying\n";
+            } else {
+                my ($pid, $user) = ($1, $2);
+                my $cnt = kill(0, $pid);
+                if ($cnt == 0 && $! == ESRCH) {
+                    # process doesn't exist anymore, remove stale lock
+                    warn "Removing stale lock file $lockfile "
+                      . " (pid $pid, user $user)\n";
+                    unlink($lockfile);
+                    goto repeat;
+                } elsif ($cnt >= 1 and $nowait == 1) {
+                    # process exists.
+                    return 0;
+                }
+            }
+            if (++$try > $Buildd::max_lock_trys) {
+                warn "Lockfile $lockfile still present after "
+                  . "$Buildd::max_lock_trys * $Buildd::lock_interval "
+                  . " seconds -- giving up\n";
+                return 0;
+            }
+            sleep $Buildd::lock_interval;
+            goto repeat;
+        }
+        die "$Buildd::progname: Can't create lock file $lockfile: $!\n";
     }
     F->print("$$ $username\n");
     F->close();
@@ -139,46 +139,45 @@ sub lock_file ($;$) {
 }
 
 sub unlock_file ($) {
-    my $file = shift;
+    my $file     = shift;
     my $lockfile = "$file.lock";
 
-    unlink( $lockfile );
+    unlink($lockfile);
 }
 
-
 sub send_mail ($$$;$) {
-    my $addr = shift;
-    my $subject = shift;
-    my $text = shift;
+    my $addr        = shift;
+    my $subject     = shift;
+    my $text        = shift;
     my $add_headers = shift;
 
-    return ll_send_mail( $addr,
-			 "To: $addr\n".
-			 "Subject: $subject\n".
-			 "From: $Buildd::gecos ".
-			 "<$Buildd::username\@$Buildd::hostname>\n".
-			 ($add_headers ? $add_headers : "").
-			 "\n$text\n" );
+    return ll_send_mail($addr,
+            "To: $addr\n"
+          . "Subject: $subject\n"
+          . "From: $Buildd::gecos "
+          . "<$Buildd::username\@$Buildd::hostname>\n"
+          . ($add_headers ? $add_headers : "")
+          . "\n$text\n");
 }
 
 sub ll_send_mail ($$) {
-    my $to = shift;
+    my $to   = shift;
     my $text = shift;
-    local( *MAIL );
+    local (*MAIL);
 
     # TODO: Don't log to STDERR: Implement as class method using
     # standard pipe interface using normal log streams.
 
     $text =~ s/^\.$/../mg;
     local $SIG{'PIPE'} = 'IGNORE';
-    if (!open( MAIL, "|/usr/sbin/sendmail -oem '$to'" )) {
-	print STDERR "Could not open pipe to /usr/sbin/sendmail: $!\n";
-	return 0;
+    if (!open(MAIL, "|/usr/sbin/sendmail -oem '$to'")) {
+        print STDERR "Could not open pipe to /usr/sbin/sendmail: $!\n";
+        return 0;
     }
     print MAIL $text;
-    if (!close( MAIL )) {
-	print STDERR "sendmail failed (exit status ", exitstatus($?), ")\n";
-	return 0;
+    if (!close(MAIL)) {
+        print STDERR "sendmail failed (exit status ", exitstatus($?), ")\n";
+        return 0;
     }
     return 1;
 }

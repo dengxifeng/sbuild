@@ -37,7 +37,7 @@ BEGIN {
 
 sub new {
     my $class = shift;
-    my $conf = shift;
+    my $conf  = shift;
 
     my $self = $class->SUPER::new($conf);
     bless($self, $class);
@@ -57,23 +57,23 @@ sub get_info_all {
 
     my $num_found = 0;
     if (opendir my $dh, $xdg_cache_home) {
-	while (defined(my $file = readdir $dh)) {
-	    next if $file eq '.' || $file eq '..';
-	    next if $file !~ /^[^-]+-[^-]+(-[^-]+)?(-sbuild)?\.t.+$/;
-	    next if ! -d "$xdg_cache_home/$file" && -z "$xdg_cache_home/$file";
-	    my $isdir = -d "$xdg_cache_home/$file";
-	    $file =~ s/\.t.+$//; # chop off extension
-	    if (! $isdir) {
-		$chroots->{'chroot'}->{$file} = 1;
-	    }
-	    $chroots->{'source'}->{$file} = 1;
-	    $num_found += 1;
-	}
-	closedir $dh;
+        while (defined(my $file = readdir $dh)) {
+            next if $file eq '.' || $file eq '..';
+            next if $file !~ /^[^-]+-[^-]+(-[^-]+)?(-sbuild)?\.t.+$/;
+            next if !-d "$xdg_cache_home/$file" && -z "$xdg_cache_home/$file";
+            my $isdir = -d "$xdg_cache_home/$file";
+            $file =~ s/\.t.+$//;    # chop off extension
+            if (!$isdir) {
+                $chroots->{'chroot'}->{$file} = 1;
+            }
+            $chroots->{'source'}->{$file} = 1;
+            $num_found += 1;
+        }
+        closedir $dh;
     }
 
     if ($num_found == 0) {
-	print STDERR "I: No tarballs found in $xdg_cache_home\n";
+        print STDERR "I: No tarballs found in $xdg_cache_home\n";
     }
 
     $self->set('Chroots', $chroots);

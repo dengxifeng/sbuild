@@ -38,8 +38,8 @@ BEGIN {
 }
 
 sub new {
-    my $class = shift;
-    my $conf = shift;
+    my $class     = shift;
+    my $conf      = shift;
     my $chroot_id = shift;
 
     my $self = $class->SUPER::new($conf, $chroot_id);
@@ -49,36 +49,38 @@ sub new {
 }
 
 sub begin_session {
-    my $self = shift;
+    my $self   = shift;
     my $chroot = $self->get('Chroot ID');
 
     return 0 if !defined $chroot;
 
     # Don't use namespaces in compat mode.
     if ($Sbuild::Sysconfig::compat_mode) {
-	$chroot =~ s/^[^:]+://msx;
+        $chroot =~ s/^[^:]+://msx;
     }
 
-    my $schroot_session=readpipe($self->get_conf('SCHROOT') . " -c $chroot --begin-session");
+    my $schroot_session
+      = readpipe($self->get_conf('SCHROOT') . " -c $chroot --begin-session");
     chomp($schroot_session);
     if ($?) {
-	print STDERR "Chroot setup failed\n";
-	return 0;
+        print STDERR "Chroot setup failed\n";
+        return 0;
     }
 
     $self->set('Session ID', $schroot_session);
     print STDERR "Setting up chroot $chroot (session id $schroot_session)\n"
-	if $self->get_conf('DEBUG');
+      if $self->get_conf('DEBUG');
 
     my $info = $self->get('Chroots')->get_info($schroot_session);
-	if (defined($info) &&
-	    defined($info->{'Location'}) && -d $info->{'Location'}) {
-	    $self->set('Priority', $info->{'Priority'});
-	    $self->set('Location', $info->{'Location'});
-	    $self->set('Session Purged', $info->{'Session Purged'});
+    if (   defined($info)
+        && defined($info->{'Location'})
+        && -d $info->{'Location'}) {
+        $self->set('Priority',       $info->{'Priority'});
+        $self->set('Location',       $info->{'Location'});
+        $self->set('Session Purged', $info->{'Session Purged'});
     } else {
-	print STDERR $self->get('Chroot ID') . " chroot does not exist\n";
-	return 0;
+        print STDERR $self->get('Chroot ID') . " chroot does not exist\n";
+        return 0;
     }
 
     return 0 if !$self->_setup_options();
@@ -91,13 +93,17 @@ sub end_session {
 
     return if $self->get('Session ID') eq "";
 
-    print STDERR "Cleaning up chroot (session id " . $self->get('Session ID') . ")\n"
-	if $self->get_conf('DEBUG');
-    system($self->get_conf('SCHROOT'), '-c', $self->get('Session ID'), '--end-session');
+    print STDERR "Cleaning up chroot (session id "
+      . $self->get('Session ID') . ")\n"
+      if $self->get_conf('DEBUG');
+    system(
+        $self->get_conf('SCHROOT'), '-c',
+        $self->get('Session ID'),   '--end-session'
+    );
     $self->set('Session ID', "");
     if ($?) {
-	print STDERR "Chroot cleanup failed\n";
-	return 0;
+        print STDERR "Chroot cleanup failed\n";
+        return 0;
     }
 
     return 1;
@@ -105,15 +111,17 @@ sub end_session {
 
 sub _get_exec_argv {
     my $self = shift;
-    my $dir = shift;
+    my $dir  = shift;
     my $user = shift;
 
-    return ($self->get_conf('SCHROOT'),
-	'-d', $dir,
-	'-c', $self->get('Session ID'),
-	'--run-session',
-	@{$self->get_conf('SCHROOT_OPTIONS')},
-	'-u', "$user", '-p', '--');
+    return (
+        $self->get_conf('SCHROOT'),              '-d',
+        $dir,                                    '-c',
+        $self->get('Session ID'),                '--run-session',
+        @{ $self->get_conf('SCHROOT_OPTIONS') }, '-u',
+        "$user",                                 '-p',
+        '--'
+    );
 }
 
 sub get_internal_exec_string {
@@ -121,38 +129,40 @@ sub get_internal_exec_string {
 
     return if $self->get('Session ID') eq "";
 
-    return join " ", (map
-	{ shellescape $_ }
-	$self->_get_exec_argv('/', 'root'));
+    return join " ",
+      (map { shellescape $_ } $self->_get_exec_argv('/', 'root'));
 }
 
 sub get_command_internal {
-    my $self = shift;
+    my $self    = shift;
     my $options = shift;
 
     return if $self->get('Session ID') eq "";
 
-    if (defined($options->{'ENABLE_NETWORK'}) && $options->{'ENABLE_NETWORK'} == 0) {
-	print STDERR "Disabling the network for this command was requested but the schroot backend doesn't support this feature yet: https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=802849\n" if $self->get_conf('DEBUG');
+    if (defined($options->{'ENABLE_NETWORK'})
+        && $options->{'ENABLE_NETWORK'} == 0) {
+        print STDERR
+"Disabling the network for this command was requested but the schroot backend doesn't support this feature yet: https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=802849\n"
+          if $self->get_conf('DEBUG');
     }
 
     # Command to run. If I have a string, use it. Otherwise use the list-ref
     my $command = $options->{'INTCOMMAND_STR'} // $options->{'INTCOMMAND'};
 
-    my $user = $options->{'USER'};          # User to run command under
-    my $dir;                                # Directory to use (optional)
-    $dir = $self->get('Defaults')->{'DIR'} if
-	(defined($self->get('Defaults')) &&
-	 defined($self->get('Defaults')->{'DIR'}));
-    $dir = $options->{'DIR'} if
-	defined($options->{'DIR'}) && $options->{'DIR'};
+    my $user = $options->{'USER'};    # User to run command under
+    my $dir;                          # Directory to use (optional)
+    $dir = $self->get('Defaults')->{'DIR'}
+      if ( defined($self->get('Defaults'))
+        && defined($self->get('Defaults')->{'DIR'}));
+    $dir = $options->{'DIR'}
+      if defined($options->{'DIR'}) && $options->{'DIR'};
 
     if (!defined $user || $user eq "") {
-	$user = $self->get_conf('USERNAME');
+        $user = $self->get_conf('USERNAME');
     }
 
     if (!defined($dir)) {
-	$dir = '/';
+        $dir = '/';
     }
 
     my @cmdline = $self->_get_exec_argv($dir, $user);
@@ -163,11 +173,11 @@ sub get_command_internal {
         push @cmdline, ('/bin/sh', '-c', $command);
         $command = [split(/\s+/, $command)];
     }
-    $options->{'USER'} = $user;
-    $options->{'COMMAND'} = $command;
+    $options->{'USER'}       = $user;
+    $options->{'COMMAND'}    = $command;
     $options->{'EXPCOMMAND'} = \@cmdline;
-    $options->{'CHDIR'} = undef;
-    $options->{'DIR'} = $dir;
+    $options->{'CHDIR'}      = undef;
+    $options->{'DIR'}        = $dir;
 }
 
 1;

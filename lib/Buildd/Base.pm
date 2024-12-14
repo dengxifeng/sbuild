@@ -24,7 +24,7 @@ use strict;
 use warnings;
 
 use IO::File;
-use Buildd qw(lock_file unlock_file);
+use Buildd         qw(lock_file unlock_file);
 use Buildd::Client qw();
 
 use Sbuild::Base;
@@ -41,7 +41,7 @@ BEGIN {
 
 sub new {
     my $class = shift;
-    my $conf = shift;
+    my $conf  = shift;
 
     my $self = $class->SUPER::new($conf);
     bless($self, $class);
@@ -58,8 +58,8 @@ sub open_log ($) {
 
     my $logfile = $self->get_conf('DAEMON_LOG_FILE');
 
-    my $log = IO::File->new("$logfile", O_CREAT|O_WRONLY|O_APPEND, 0640)
-	or die "$0: Cannot open logfile $logfile: $!\n";
+    my $log = IO::File->new("$logfile", O_CREAT | O_WRONLY | O_APPEND, 0640)
+      or die "$0: Cannot open logfile $logfile: $!\n";
     $log->autoflush(1);
 
     # Since we are a daemon, fully detach from terminal by reopening
@@ -93,7 +93,7 @@ sub reopen_log ($) {
     my $log = $self->get('Log Stream');
 
     if ($self->close_log()) {
-	$log = $self->open_log();
+        $log = $self->open_log();
     }
 
     return $log;
@@ -103,19 +103,19 @@ sub write_stats ($$$) {
     my $self = shift;
     my ($cat, $val) = @_;
 
-    local( *F );
+    local (*F);
 
     my $home = $self->get_conf('HOME');
 
-    lock_file( "$home/stats" );
-    open( F, ">>$home/stats/$cat" );
+    lock_file("$home/stats");
+    open(F, ">>$home/stats/$cat");
     print F "$val\n";
-    close( F );
-    unlock_file( "$home/stats" );
+    close(F);
+    unlock_file("$home/stats");
 }
 
 sub get_db_handle ($$) {
-    my $self = shift;
+    my $self        = shift;
     my $dist_config = shift;
 
     my $db = Buildd::Client->new($dist_config);
@@ -124,67 +124,74 @@ sub get_db_handle ($$) {
 }
 
 sub get_dist_config_by_name ($$) {
-    my $self = shift;
+    my $self      = shift;
     my $dist_name = shift;
 
     my $dist_config;
-    for my $dist_config_entry (@{$self->get_conf('DISTRIBUTIONS')}) {
+    for my $dist_config_entry (@{ $self->get_conf('DISTRIBUTIONS') }) {
         if ($dist_config_entry->get('DIST_NAME') eq $dist_name) {
             $dist_config = $dist_config_entry;
         }
     }
 
     if (!$dist_config) {
-        $self->set('Mail Short Error',
-                $self->get('Mail Short Error') .
-                "No configuration found for dist $dist_name\n");
-        $self->set('Mail Error',
-                $self->get('Mail Error') .
-                "Answer could not be processed, as dist=$dist_name does not match any of\n".
-                "the entries in the buildd configuration.\n");
+        $self->set(
+            'Mail Short Error',
+            $self->get('Mail Short Error')
+              . "No configuration found for dist $dist_name\n"
+        );
+        $self->set(
+            'Mail Error',
+            $self->get('Mail Error')
+              . "Answer could not be processed, as dist=$dist_name does not match any of\n"
+              . "the entries in the buildd configuration.\n"
+        );
     }
 
     return $dist_config;
 }
 
 sub get_arch_dist_config_by_name ($$) {
-    my $self = shift;
+    my $self      = shift;
     my $arch_name = shift;
     my $dist_name = shift;
 
     my $arch_config, my $dist_config;
-    for my $dist_config_entry (@{$self->get_conf('DISTRIBUTIONS')}) {
-        if ($dist_config_entry->get('BUILT_ARCHITECTURE') eq $arch_name &&
-            $dist_config_entry->get('DIST_NAME') eq $dist_name) {
+    for my $dist_config_entry (@{ $self->get_conf('DISTRIBUTIONS') }) {
+        if (   $dist_config_entry->get('BUILT_ARCHITECTURE') eq $arch_name
+            && $dist_config_entry->get('DIST_NAME') eq $dist_name) {
             $dist_config = $dist_config_entry;
         }
     }
 
     if (!$dist_config) {
-        $self->set('Mail Short Error',
-                $self->get('Mail Short Error') .
-                "No configuration found for arch=$arch_name, dist=$dist_name\n");
-        $self->set('Mail Error',
-                $self->get('Mail Error') .
-                "Answer could not be processed, as arch=$arch_name, dist=$dist_name".
-                "does not match any of the entries in the buildd configuration.\n");
+        $self->set(
+            'Mail Short Error',
+            $self->get('Mail Short Error')
+              . "No configuration found for arch=$arch_name, dist=$dist_name\n"
+        );
+        $self->set(
+            'Mail Error',
+            $self->get('Mail Error')
+              . "Answer could not be processed, as arch=$arch_name, dist=$dist_name"
+              . "does not match any of the entries in the buildd configuration.\n"
+        );
     }
 
     return $dist_config;
 }
 
 sub log {
-	my $self = shift;
+    my $self = shift;
 
-	my $timestamp = localtime;
-	# omit weekday and year for brevity
-	$timestamp =~ s/^\w+\s(.*)\s\d+$/$1/;
-	my $prefix = "$timestamp $Buildd::progname\[" .
-	    $self->get('PID') . "\]: ";
+    my $timestamp = localtime;
+    # omit weekday and year for brevity
+    $timestamp =~ s/^\w+\s(.*)\s\d+$/$1/;
+    my $prefix = "$timestamp $Buildd::progname\[" . $self->get('PID') . "\]: ";
 
-	for my $line (split(/\n/, join("", @_))) {
-		Sbuild::Base::log($self, $prefix, $line, "\n");
-	}
+    for my $line (split(/\n/, join("", @_))) {
+        Sbuild::Base::log($self, $prefix, $line, "\n");
+    }
 }
 
 1;

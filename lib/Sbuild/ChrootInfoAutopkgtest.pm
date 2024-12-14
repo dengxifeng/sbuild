@@ -37,7 +37,7 @@ BEGIN {
 
 sub new {
     my $class = shift;
-    my $conf = shift;
+    my $conf  = shift;
 
     my $self = $class->SUPER::new($conf);
     bless($self, $class);
@@ -54,7 +54,7 @@ sub get_info_all {
 }
 
 sub _create {
-    my $self = shift;
+    my $self      = shift;
     my $chroot_id = shift;
 
     my $chroot = undef;
