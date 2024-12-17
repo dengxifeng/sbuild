@@ -987,10 +987,10 @@ $environment_filter = [\'^PATH$\',
 			\'^SHELL$\'];
 # Appending FOOBAR to the default
 use Dpkg::BuildInfo;
-$environment_filter = [Dpkg::BuildInfo::get_build_env_allowed(), \'FOOBAR\'];
+$environment_filter = [(sort (map "^$_\$", Dpkg::BuildInfo::get_build_env_allowed())), \'^FOOBAR$\'];
 # Removing FOOBAR from the default
 use Dpkg::BuildInfo;
-$environment_filter = [map /^FOOBAR$/ ? () : $_, Dpkg::BuildInfo::get_build_env_allowed()];
+$environment_filter = [ sort (map /^FOOBAR$/ ? () : "^$_\$", Dpkg::BuildInfo::get_build_env_allowed()) ];
 '
 	},
 	'BUILD_ENVIRONMENT'			=> {
