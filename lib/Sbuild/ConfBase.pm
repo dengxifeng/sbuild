@@ -24,6 +24,8 @@ package Sbuild::ConfBase;
 use strict;
 use warnings;
 
+use Data::Dumper;
+
 use Sbuild qw(isin);
 use Sbuild::Utility qw(natatime);
 
@@ -516,7 +518,12 @@ sub read ($$$$) {
 	next if $conf->_get_group($key) =~ m/^__/;
 
 	my $varname = $conf->_get_varname($key);
-	$script .= "my \$$varname = undef;\n";
+        my $vardefault = $conf->_get_default($key);
+        if (defined $vardefault) {
+            $script .= "my " . Data::Dumper->Dump([$vardefault], [$varname]);
+        } else {
+            $script .= "my \$$varname = undef;\n";
+        }
     }
 
     # For compatibility only.  Non-scalars are deprecated.

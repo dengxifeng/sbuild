@@ -913,7 +913,16 @@ $unshare_mmdebstrap_extra_args = [
 	    TYPE => 'STRING',
 	    VARNAME => 'build_dir',
 	    GROUP => 'Core options',
-	    DEFAULT => cwd(),
+	    DEFAULT => undef,
+	    GET => sub {
+		my $conf = shift;
+		my $entry = shift;
+		my $retval = $conf->_get($entry->{'NAME'});
+		if (!defined($retval)) {
+		    $retval = cwd();
+		}
+		return $retval;
+	    },
 	    IGNORE_DEFAULT => 1, # Don't dump class to config
 	    EXAMPLE => '$build_dir = \'/home/pete/build\';',
 	    CHECK => $validate_directory,
