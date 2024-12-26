@@ -51,9 +51,6 @@ sub setup {
 	'AUTOREMOVE'			=> {
 	    DEFAULT => 0
 	},
-	'CHROOT_MODE'				=> {
-	    DEFAULT => 'schroot'
-	},
     );
 
     $conf->set_allowed_keys(@update_keys);
@@ -122,6 +119,14 @@ Conf::setup($conf);
 exit 1 if !defined($conf);
 my $options = Options->new($conf, "sbuild-update", "1");
 exit 1 if !defined($options);
+if ($conf->get('CHROOT_MODE') eq 'unshare') {
+    print "$0 is only useful for chroot_mode=\"schroot\" and \"sudo\".\n";
+    print "\n";
+    print "With the \"unshare\" mode, sbuild\-update is without function.\n";
+    print "Instead, recreate the tarball from scratch or let sbuild \n";
+    print "manage them for you.\n";
+    exit 1;
+}
 check_group_membership() if $conf->get('CHROOT_MODE') eq 'schroot';
 
 if ($conf->get('COMPAT')) {
