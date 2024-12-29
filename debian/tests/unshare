@@ -19,6 +19,12 @@ if [ -z "$release" ]; then
 	exit 1
 fi
 nativearch=$(dpkg --print-architecture)
+# only run the cross-tests on amd64 crossing for arm64 as per
+# https://lists.debian.org/msgid-search/173156754864.3649146.10791472176546387428@localhost
+foreignarch=
+if [ "$nativearch" = amd64 ]; then
+	foreignarch=arm64
+fi
 
 mkdir -p "${AUTOPKGTEST_TMP}/gpghome"
 chmod 700 "${AUTOPKGTEST_TMP}/gpghome"
@@ -113,6 +119,12 @@ verify_bin_changes() {
 	echo "verifying test-pkg_1.0_${nativearch}.changes" >&2
 	dscverify --keyring="${AUTOPKGTEST_TMP}/gpghome/pubring.kbx" \
 		"${AUTOPKGTEST_TMP}/test-pkg_1.0_${nativearch}.changes"
+}
+
+verify_foreign_bin_changes() {
+	echo "verifying test-pkg_1.0_${foreignarch}.changes" >&2
+	dscverify --keyring="${AUTOPKGTEST_TMP}/gpghome/pubring.kbx" \
+		"${AUTOPKGTEST_TMP}/test-pkg_1.0_${foreignarch}.changes"
 }
 
 verify_src_changes() {
@@ -219,12 +231,13 @@ cat << END > "${AUTOPKGTEST_TMP}/test-pkg-1.0/debian/source/format"
 END
 
 mmdebstrap --mode=unshare --variant=apt \
+	--architecture="$nativearch,$foreignarch" \
 	--debug \
 	--setup-hook='for f in /etc/apt/sources.list /etc/apt/sources.list.d/* /etc/apt/preferences.d/*;
                 do [ -e "$f" ] && { echo; sed "s| file://| copy://|" "$f"; } | tee "$1/$f" >&2; done' \
 	--hook-dir=/usr/share/mmdebstrap/hooks/file-mirror-automount \
 	--skip=cleanup/apt/lists \
-	"$release" \
+	"" \
 	"${AUTOPKGTEST_TMP}/chroot.tar"
 
 env --chdir="${AUTOPKGTEST_TMP}/test-pkg-1.0/" dpkg-buildpackage --sign-keyfile="${AUTOPKGTEST_TMP}/key.asc" --build=full
@@ -235,6 +248,7 @@ run_sbuild() {
 	workingdir=$1; shift
 	env --chdir="${AUTOPKGTEST_TMP}/$workingdir/" sbuild \
 		--no-source-only-changes --nolog \
+		--bd-uninstallable-explainer=apt \
 		--chroot="${AUTOPKGTEST_TMP}/chroot.tar" --chroot-mode=unshare \
 		--keyid="sbuild fake uploader <fake-uploader@debian.org>" \
 		--pre-build-commands="echo %SBUILD_DSC > ${AUTOPKGTEST_TMP}/pre-build-commands.log" \
@@ -249,6 +263,14 @@ verify orig deb dsc bin_changes commands_log
 
 run_sbuild test-pkg-1.0
 verify orig deb bin_changes commands_log
+
+# disable cross-builds until #1088971 is fixed in autopkgtest
+if false; then
+if [ "$nativearch" = amd64 ]; then
+  run_sbuild test-pkg-1.0 --build="$nativearch" --host="$foreignarch" --arch-all
+  verify orig deb foreign_bin_changes
+fi
+fi
 
 # Test running sbuild on the dsc
 env --chdir="${AUTOPKGTEST_TMP}/test-pkg-1.0/" dpkg-source --build .
@@ -278,5 +300,3 @@ rmdir "${AUTOPKGTEST_TMP}/test-pkg-1.0/debian/source" \
 	"${AUTOPKGTEST_TMP}/test-pkg-1.0/debian" \
 	"${AUTOPKGTEST_TMP}/test-pkg-1.0"
 rm "${AUTOPKGTEST_TMP}/chroot.tar"
-
-# FIXME: add cross-builds

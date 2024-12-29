@@ -51,8 +51,8 @@ sub get_info_all {
     my $chroots = {};
 
     my $xdg_cache_home = $self->get_conf('HOME') . "/.cache/sbuild";
-    if (defined($ENV{'XDG_CACHE_HOME'})) {
-	$xdg_cache_home = $ENV{'XDG_CACHE_HOME'} . '/sbuild';
+    if (length($ENV{'XDG_CACHE_HOME'})) {
+        $xdg_cache_home = $ENV{'XDG_CACHE_HOME'} . '/sbuild';
     }
 
     my $num_found = 0;
@@ -60,6 +60,7 @@ sub get_info_all {
 	while (defined(my $file = readdir $dh)) {
 	    next if $file eq '.' || $file eq '..';
 	    next if $file !~ /^[^-]+-[^-]+(-[^-]+)?(-sbuild)?\.t.+$/;
+	    next if ! -d "$xdg_cache_home/$file" && -z "$xdg_cache_home/$file";
 	    my $isdir = -d "$xdg_cache_home/$file";
 	    $file =~ s/\.t.+$//; # chop off extension
 	    if (! $isdir) {
@@ -79,14 +80,12 @@ sub get_info_all {
 }
 
 sub _create {
-    my $self = shift;
+    my $self      = shift;
     my $chroot_id = shift;
 
     my $chroot = undef;
 
-    if (defined($chroot_id)) {
-	$chroot = Sbuild::ChrootUnshare->new($self->get('Config'), $chroot_id);
-    }
+    $chroot = Sbuild::ChrootUnshare->new($self->get('Config'), $chroot_id);
 
     return $chroot;
 }

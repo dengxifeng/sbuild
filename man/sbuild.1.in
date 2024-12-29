@@ -138,8 +138,9 @@ It is also possible to run external commands with sbuild. See the section
 \fBEXTERNAL COMMANDS\fR for more on this.
 .PP
 \fBsbuild\fR mails the build logs to a user.  It is configured by the
-configuration files \fI/etc/sbuild/sbuild.conf\fP and \fI~/.sbuildrc\fP.  An
-example sbuildrc is available in
+configuration files \fI/etc/sbuild/sbuild.conf\fP and \fI$XDG_CONFIG_HOME/sbuild/config.pl\fP
+(preferred over \fI~/.sbuildrc\fP). If \fI$XDG_CONFIG_HOME\fP is either not set
+or empty, \fI~/.config/sbuild/config.pl\fP will be used. An example sbuildrc is available in
 \fI/usr/share/doc/sbuild/examples/example.sbuildrc\fP.
 A custom path to a configuration file can also be specified through setting the
 \fBSBUILD_CONFIG\fP environment variable to the path of an additional
@@ -1094,9 +1095,9 @@ This command line option appends to the \fBEXTRA_REPOSITORY_KEYS\fP configuratio
 for more information.
 .TP
 .BR \-\-build\-path=\fIstring\fP
-By default the package is built in a path of the following format
-/build/packagename\-XXXXXX/packagename\-version/ where XXXXXX is a random ascii
-string. This option allows one to specify a custom path where the package is
+By default the package is built under the path
+/build/reproducible-path/packagename\-version/.
+This option allows one to specify a custom path where the package is
 built inside the chroot. The sbuild user in the chroot must have permissions to
 create the path. Common writable locations are subdirectories of /tmp or
 /build. Using /tmp might be dangerous, because (depending on the chroot
@@ -1111,6 +1112,9 @@ these shared locations as the build path or otherwise concurrent runs of sbuild
 will likely fail. With the default schroot chroot mode, the directory /build
 is shared between multiple schroot sessions. You can change this behaviour in
 /etc/schroot/sbuild/fstab. The behaviour of other chroot modes will vary.
+To let sbuild choose a random build location of the format
+/build/packagename\-XXXXXX/packagename-version/ where XXXXXX is a random ascii
+string, pass the empty string to this option.
 This command line option sets the \fBBUILD_PATH\fP configuration variable. See
 .BR sbuild.conf (5)
 for more information.
@@ -1643,8 +1647,12 @@ override the defaults.
 Directory containing symbolic links to chroots.  This is only used for sudo
 chroot access; schroot access uses the schroot chroot configuration.
 .TP
-.I ~/.sbuildrc
-User-specific configuration. A custom path to a configuration file can also be
+.I $XDG_CONFIG_HOME/sbuild/config.pl or ~/.config/sbuild/config.pl (alternatively: ~/.sbuildrc)
+User-specific configuration. If \fI$XDG_CONFIG_HOME\fP is either not set or
+empty, \fI~/.config/sbuild/config.pl\fP will be used. If no \fIconfig.pl\fP was
+found, \fI~/.sbuildrc\fP is used but that path is deprecated and users should
+switch to a location under \fI$XDG_CONFIG_HOME\fP or \fI~/.config\fP.
+A custom path to a configuration file can also be
 specified through setting the \fBSBUILD_CONFIG\fP environment variable to the
 path of an additional configuration file.
 .TP

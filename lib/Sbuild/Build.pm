@@ -449,6 +449,7 @@ sub run_chroot_session {
 					    $self->get('Package'),
 					    failstage => "create-session");
 	}
+	$self->log_info("Creating chroot session...\n");
 
 	$self->set('Session', $session);
 
@@ -528,10 +529,8 @@ END
 			failstage => "create-session");
 		}
 	    }
-	    foreach my $solver ('apt', 'sbuild-cross-resolver') {
-		if ($session->test_regular_file_readable("/usr/lib/apt/solvers/$solver")) {
-		    next;
-		}
+	    my $solver = 'sbuild-cross-resolver';
+	    if (!$session->test_regular_file_readable("/usr/lib/apt/solvers/$solver")) {
 		if (! -e "/usr/lib/apt/solvers/$solver") {
 		    Sbuild::Exception::Build->throw(
 			error => "/usr/lib/apt/solvers/$solver is missing",
@@ -558,6 +557,9 @@ END
 	}
 
 	# Log colouring
+        if ($self->get_conf('LOG_COLOUR')) {
+            $self->log_info("Setting up log color...\n");
+        }
 	$self->build_log_colour('red', '^E: ');
 	$self->build_log_colour('yellow', '^W: ');
 	$self->build_log_colour('green', '^I: ');
@@ -683,6 +685,7 @@ sub run_chroot_session_locked {
 
 
 	$self->check_abort();
+	$self->log_info("Setting up apt archive...\n");
 	if (!$resolver->setup()) {
 		Sbuild::Exception::Build->throw(error => "resolver setup failed",
 						failstage => "resolver setup");
@@ -722,7 +725,7 @@ sub run_chroot_update {
     eval {
 	if ($self->get_conf('APT_CLEAN') || $self->get_conf('APT_UPDATE') ||
 	    $self->get_conf('APT_DISTUPGRADE') || $self->get_conf('APT_UPGRADE')) {
-	    $self->log_subsection('Update chroot');
+	    $self->log_subsection_t('Update chroot', time);
 	}
 
 	# Clean APT cache.
@@ -833,6 +836,9 @@ sub run_fetch_install_packages {
 	        push(@coredeps, @{$crosscoredeps->{$self->get('Host Arch')}});
 	    } else {
 		push(@coredeps, 'crossbuild-essential-' . $self->get('Host Arch') . ':native');
+		# for /usr/lib/apt/solvers/apt which is used by the
+		# sbuild-cross-resolver
+		push(@coredeps, 'apt-utils:native');
 		# Also add the following to work around bug #815172
 		push(@coredeps, 'libc-dev:' . $self->get('Host Arch'),
 		    'libstdc++-dev:' . $self->get('Host Arch'));
@@ -856,7 +862,7 @@ sub run_fetch_install_packages {
 	    join(", ", $self->get('Build Conflicts Indep') // (),
 		       @{$self->get_conf('MANUAL_CONFLICTS_INDEP')}));
 
-	$self->log_subsection("Install package build dependencies");
+	$self->log_subsection_t("Install package build dependencies", time);
 
 	$self->check_abort();
 	if (!$resolver->install_deps('main', 'MAIN')) {
@@ -917,7 +923,7 @@ sub run_fetch_install_packages {
 	# because they might need files that are not available on the host,
 	# for example the .dsc which might have been downloaded
 	if ($self->get('Pkg Status') eq "successful") {
-	    $self->log_subsection("Post Build");
+	    $self->log_subsection_t("Post Build", time);
 
 	    # Run piuparts.
 	    $self->check_abort();
@@ -1011,7 +1017,7 @@ sub run_fetch_install_packages {
 	}
     }
 
-    $self->log_subsection("Cleanup");
+    $self->log_subsection_t("Cleanup", time);
     my $session = $self->get('Session');
     my $resolver = $self->get('Dependency Resolver');
 
@@ -1094,7 +1100,7 @@ sub fetch_source_files {
     my $build_conflicts_indep = "";
     local( *F );
 
-    $self->log_subsection("Fetch source files");
+    $self->log_subsection_t("Fetch source files", time);
 
     $self->check_abort();
     if ($self->get('DSC Base') =~ m/\.dsc$/) {
@@ -1394,7 +1400,7 @@ sub check_architectures {
     my $host_arch = $self->get('Host Arch');
     my $session = $self->get('Session');
 
-    $self->log_subsection("Check architectures");
+    $self->log_subsection_t("Check architectures", time);
     # Check for cross-arch dependencies
     # parse $build_depends* for explicit :arch and add the foreign arches, as needed
     #
@@ -1656,32 +1662,32 @@ sub run_external_commands {
     # run inside the chroot or not, and as root or not.
     my $chroot = 0;
     if ($stage eq "pre-build-commands") {
-	$self->log_subsection("Pre Build Commands");
+	$self->log_subsection_t("Pre Build Commands", time);
     } elsif ($stage eq "chroot-setup-commands") {
-	$self->log_subsection("Chroot Setup Commands");
+	$self->log_subsection_t("Chroot Setup Commands", time);
 	$chroot = 1;
     } elsif ($stage eq "chroot-update-failed-commands") {
-	$self->log_subsection("Chroot-update Install Failed Commands");
+	$self->log_subsection_t("Chroot-update Install Failed Commands", time);
 	$chroot = 1;
     } elsif ($stage eq "build-deps-failed-commands") {
-	$self->log_subsection("Build-Deps Install Failed Commands");
+	$self->log_subsection_t("Build-Deps Install Failed Commands", time);
 	$chroot = 1;
     } elsif ($stage eq "build-failed-commands") {
-	$self->log_subsection("Generic Build Failed Commands");
+	$self->log_subsection_t("Generic Build Failed Commands", time);
 	$chroot = 1;
     } elsif ($stage eq "starting-build-commands") {
-	$self->log_subsection("Starting Timed Build Commands");
+	$self->log_subsection_t("Starting Timed Build Commands", time);
 	$chroot = 1;
     } elsif ($stage eq "finished-build-commands") {
-	$self->log_subsection("Finished Timed Build Commands");
+	$self->log_subsection_t("Finished Timed Build Commands", time);
 	$chroot = 1;
     } elsif ($stage eq "chroot-cleanup-commands") {
-	$self->log_subsection("Chroot Cleanup Commands");
+	$self->log_subsection_t("Chroot Cleanup Commands", time);
 	$chroot = 1;
     } elsif ($stage eq "post-build-commands") {
-	$self->log_subsection("Post Build Commands");
+	$self->log_subsection_t("Post Build Commands", time);
     } elsif ($stage eq "post-build-failed-commands") {
-	$self->log_subsection("Post Build Failed Commands");
+	$self->log_subsection_t("Post Build Failed Commands", time);
     }
 
     # Run each command, substituting the various percent escapes (like
@@ -2053,16 +2059,23 @@ sub explain_bd_uninstallable {
 	return 0;
     } elsif ($self->get_conf('BD_UNINSTALLABLE_EXPLAINER') eq 'apt') {
 	my (@instd, @rmvd);
-        my @apt_args = (
-            '--simulate',
-            \@instd,
-            \@rmvd,
-            'install',
-            $dummy_pkg_name,
-            '-oDebug::pkgProblemResolver=true',
-            '-oDebug::pkgDepCache::Marker=1',
-            '-oDebug::pkgDepCache::AutoInstall=1'
-        );
+        my @apt_args
+          = ('--simulate', \@instd, \@rmvd, 'install', $dummy_pkg_name);
+        if ($self->get_conf('HOST_ARCH') eq $self->get_conf('BUILD_ARCH')) {
+            # when building natively, pass the debug options to apt directly
+            push @apt_args,
+              (
+                '-oDebug::pkgProblemResolver=true',
+                '-oDebug::pkgDepCache::Marker=1',
+                '-oDebug::pkgDepCache::AutoInstall=1'
+              );
+        } else {
+            # When cross-building, the sbuild-cross-resolver is used, which
+            # will ignore options passed to apt via --option. We use the
+            # Preferences field in the EDSP request to enable debug output.
+            push @apt_args,
+              '-oAPT::Solver::sbuild-cross-resolver::Preferences=debug';
+        }
 	$resolver->run_apt(@apt_args);
     } elsif ($self->get_conf('BD_UNINSTALLABLE_EXPLAINER') eq 'dose3') {
 	# To retrieve all Packages files apt knows about we use "apt-get
@@ -2078,6 +2091,12 @@ sub explain_bd_uninstallable {
 	# restrictions, we don't want to limit ourselves by it. In cases where
 	# apt cannot find a solution, this check is supposed to allow the user
 	# to know that choosing a different resolver might fix the problem.
+	#
+	# FIXME: dose3 will ignore apt pinning. One could write a parser for
+	# files in /etc/apt/preferences.d/ and filter the Packages files
+	# accordingly. Until then, if pinning values are relevant (for example
+	# in the sbuild autopkgtest where packages are pinned to unstable
+	# to test transitions to testing) use the apt explainer instead.
 	$resolver->add_dependencies('DOSE3', 'dose-distcheck:native', "", "", "", "", "");
 	if (!$resolver->install_deps('dose3', 'DOSE3')) {
 	    return 0;
@@ -2210,7 +2229,7 @@ sub build {
     my( $rv, $changes );
     local( *PIPE, *F, *F2 );
 
-    $self->log_subsection("Build");
+    $self->log_subsection_t("Build", time);
     $self->set('This Space', 0);
 
     my $tmpunpackdir = $dscdir;
@@ -2296,13 +2315,17 @@ sub build {
 	    Sbuild::Exception::Build->throw(error => "df exited with non-zero exit status $?", failstage => "check-space");
 	}
 	if ($free < 2*$current_usage && $self->get_conf('CHECK_SPACE')) {
+	    my $config_path = '~/.config/sbuild/config.pl';
+	    if (length($ENV{'XDG_CONFIG_HOME'})) {
+	        $config_path = $ENV{'XDG_CONFIG_HOME'} . '/sbuild/config.pl';
+	    }
 	    Sbuild::Exception::Build->throw(error => "Disk space is probably not sufficient for building.",
                 info => (
                     "Unpacked source needs $current_usage KiB (according to "
                       . "du -k) and you have $free KiB free (according to df -k).\n"
                       . "I: Please make enough room for twice the unpacked source "
                       . "size or disable this check by  setting \$check_space "
-                      . "to 0 in your ~/.sbuildrc.\n"
+                      . "to 0 in your $config_path.\n"
                       . "I: For more information see CHECK_SPACE in sbuild.conf(5)."
                   ),
 		failstage => "check-space");
@@ -2531,7 +2554,6 @@ sub build {
 			  [$self->get_conf('BUILD_ARCH_ALL')]
 			  [$self->get_conf('BUILD_ARCH_ANY')];
     push (@{$buildcmd}, $binopt) if $binopt;
-    push (@{$buildcmd}, "-r" . $self->get_conf('FAKEROOT'));
 
     if ($self->get_conf('DPKG_FILE_SUFFIX')) {
 	my $dpkg_version_ok = Dpkg::Version->new("1.18.11");
@@ -2734,200 +2756,245 @@ sub build {
     my @space_files = ();
 
     $self->log_subsubsection("Finished");
-    if ($rv) {
-	Sbuild::Exception::Build->throw(error => "Build failure (dpkg-buildpackage died)",
-	    failstage => "build");
+
+    if ($rv != 0) {
+        my $msg = '';
+        if (POSIX::WIFEXITED($rv)) {
+            my $ret = POSIX::WEXITSTATUS($rv);
+            $msg = "exit $ret";
+        } elsif (POSIX::WIFSIGNALED($rv)) {
+            my $sig = POSIX::WTERMSIG($rv);
+            $msg = "signal $sig";
+        } else {
+            $msg = "unknown status $rv";
+        }
+        Sbuild::Exception::Build->throw(
+            error     => "Build failure (dpkg-buildpackage died with $msg)",
+            failstage => "build"
+        );
+        $self->set('This Space', $self->check_space(@space_files));
+        return 0;
+    }
+
+    $self->log_info("Built successfully\n");
+
+    if ($session->test_regular_file_readable("$dscdir/debian/files")) {
+        my @files = $self->debian_files_list("$dscdir/debian/files");
+
+        foreach (@files) {
+            if (!$session->test_regular_file("$build_dir/$_")) {
+                $self->log_error("Package claims to have built "
+                      . basename($_)
+                      . ", but did not.  This is a bug in the packaging.\n");
+                next;
+            }
+            if (/_all.u?deb$/ and not $self->get_conf('BUILD_ARCH_ALL')) {
+                $self->log_error("Package builds "
+                      . basename($_)
+                      . " when binary-indep target is not called.  This is a bug in the packaging.\n"
+                );
+                $session->unlink("$build_dir/$_");
+                next;
+            }
+        }
+    }
+
+    # Restore write access to build tree now build is complete.
+    if (!$session->chmod($self->get('Build Dir'), 'g+w', { RECURSIVE => 1 })) {
+        $self->log_error(
+            "chmod g+w " . $self->get('Build Dir') . " failed.\n");
+        return 0;
+    }
+
+    $self->log_subsection_t("Changes", time);
+
+    # we use an anonymous subroutine so that the referenced variables are
+    # automatically rebound to their current values
+    my $copy_changes = sub {
+        my $changes = shift;
+
+        my $F = $session->get_read_file_handle("$build_dir/$changes");
+        if (!$F) {
+            $self->log_error(
+                "cannot get read file handle for $build_dir/$changes\n");
+            Sbuild::Exception::Build->throw(
+                error => "cannot get read file handle for $build_dir/$changes",
+                failstage => "parse-changes"
+            );
+        }
+        my $pchanges = Dpkg::Control->new(type => CTRL_FILE_CHANGES);
+        if (!$pchanges->parse($F, "$build_dir/$changes")) {
+            $self->log_error("cannot parse $build_dir/$changes\n");
+            Sbuild::Exception::Build->throw(
+                error     => "cannot parse $build_dir/$changes",
+                failstage => "parse-changes"
+            );
+        }
+        close($F);
+
+        if ($self->get_conf('OVERRIDE_DISTRIBUTION')) {
+            $pchanges->{Distribution} = $self->get_conf('DISTRIBUTION');
+        }
+
+        my $sys_build_dir = $self->get_conf('BUILD_DIR');
+        my $F2 = $session->get_write_file_handle("$build_dir/$changes.new");
+        if (!$F2) {
+            $self->log("Cannot create $build_dir/$changes.new\n");
+            $self->log("Distribution field may be wrong!!!\n");
+            if ($build_dir) {
+                if (!$session->copy_from_chroot("$build_dir/$changes", ".")) {
+                    $self->log_error(
+                        "Could not copy $build_dir/$changes to .\n");
+                }
+            }
+        } else {
+            $pchanges->output(\*STDOUT);
+            $pchanges->output(\*$F2);
+
+            close($F2);
+
+            $session->rename("$build_dir/$changes.new", "$build_dir/$changes");
+            if ($?) {
+                $self->log("$build_dir/$changes.new could not be "
+                      . "renamed to $build_dir/$changes: $?\n");
+                $self->log("Distribution field may be wrong!!!");
+            }
+            if ($build_dir) {
+                if (
+                    !$session->copy_from_chroot(
+                        "$build_dir/$changes", "$sys_build_dir"
+                    )
+                ) {
+                    $self->log(
+                        "Could not copy $build_dir/$changes to $sys_build_dir"
+                    );
+                }
+            }
+        }
+
+        return $pchanges;
+    };
+
+    $changes = $self->get_changes();
+    if (!defined($changes)) {
+        $self->log_error(".changes is undef. Cannot copy build results.\n");
+        return 0;
+    }
+    my @cfiles;
+    if ($session->test_regular_file_readable("$build_dir/$changes")) {
+        my (@do_dists, @saved_dists);
+        $self->log_subsubsection("$changes:");
+
+        my $pchanges = &$copy_changes($changes);
+        $self->set('Changes File', $self->get_conf('BUILD_DIR') . "/$changes");
+
+        my $checksums = Dpkg::Checksums->new();
+        $checksums->add_from_control($pchanges);
+
+        push(@cfiles, $checksums->get_files());
+
     } else {
-	$self->log_info("Built successfully\n");
+        $self->log_error("Can't find $changes -- can't dump info\n");
+    }
 
-	if ($session->test_regular_file_readable("$dscdir/debian/files")) {
-	    my @files = $self->debian_files_list("$dscdir/debian/files");
+    if ($self->get_conf('SOURCE_ONLY_CHANGES')) {
+        my $so_changes = $self->get('Package_SVersion') . "_source.changes";
+        $self->log_subsubsection("$so_changes:");
+        my $genchangescmd = ['dpkg-genchanges', '--build=source'];
+        if (defined $self->get_conf('SIGNING_OPTIONS')) {
+            if (ref($self->get_conf('SIGNING_OPTIONS')) eq 'ARRAY') {
+                push(
+                    @{$genchangescmd},
+                    @{ $self->get_conf('SIGNING_OPTIONS') });
+            } elsif (length $self->get_conf('SIGNING_OPTIONS')) {
+                push(@{$genchangescmd}, $self->get_conf('SIGNING_OPTIONS'));
+            }
+        }
+        my $changes_opts = $self->get_changes_opts();
+        if ($changes_opts) {
+            push(@{$genchangescmd}, @{$changes_opts});
+        }
+        my $cfile = $session->read_command({
+            COMMAND  => $genchangescmd,
+            USER     => $self->get_conf('BUILD_USER'),
+            PRIORITY => 0,
+            DIR      => $dscdir
+        });
+        if (!$cfile) {
+            $self->log_error("dpkg-genchanges --build=source failed\n");
+            Sbuild::Exception::Build->throw(
+                error     => "dpkg-genchanges --build=source failed",
+                failstage => "source-only-changes"
+            );
+        }
+        if (!$session->write_file("$build_dir/$so_changes", $cfile)) {
+            $self->log_error(
+                "cannot write content to $build_dir/$so_changes\n");
+            Sbuild::Exception::Build->throw(
+                error     => "cannot write content to $build_dir/$so_changes",
+                failstage => "source-only-changes"
+            );
+        }
 
-	    foreach (@files) {
-		if (!$session->test_regular_file("$build_dir/$_")) {
-		    $self->log_error("Package claims to have built ".basename($_).", but did not.  This is a bug in the packaging.\n");
-		    next;
-		}
-		if (/_all.u?deb$/ and not $self->get_conf('BUILD_ARCH_ALL')) {
-		    $self->log_error("Package builds ".basename($_)." when binary-indep target is not called.  This is a bug in the packaging.\n");
-		    $session->unlink("$build_dir/$_");
-		    next;
-		}
-	    }
-	}
+        my $pchanges = &$copy_changes($so_changes);
+    }
 
-	# Restore write access to build tree now build is complete.
-	if (!$session->chmod($self->get('Build Dir'), 'g+w', { RECURSIVE => 1 })) {
-	    $self->log_error("chmod g+w " . $self->get('Build Dir') . " failed.\n");
-	    return 0;
-	}
+    $self->log_subsection_t("Buildinfo", time);
 
-	$self->log_subsection("Changes");
+    foreach (@cfiles) {
+        my $deb = "$build_dir/$_";
+        next if $deb !~ /\.buildinfo$/;
+        my $buildinfo = $session->read_file($deb);
+        if (!$buildinfo) {
+            $self->log_error("Cannot read $deb\n");
+        } else {
+            $self->log($buildinfo);
+            $self->log("\n");
+        }
+    }
 
-	# we use an anonymous subroutine so that the referenced variables are
-	# automatically rebound to their current values
-	my $copy_changes = sub {
-	    my $changes = shift;
+    $self->log_subsection_t("Package contents", time);
 
-	    my $F = $session->get_read_file_handle("$build_dir/$changes");
-	    if (!$F) {
-		$self->log_error("cannot get read file handle for $build_dir/$changes\n");
-		Sbuild::Exception::Build->throw(error => "cannot get read file handle for $build_dir/$changes",
-		    failstage => "parse-changes");
-	    }
-	    my $pchanges = Dpkg::Control->new(type => CTRL_FILE_CHANGES);
-	    if (!$pchanges->parse($F, "$build_dir/$changes")) {
-		$self->log_error("cannot parse $build_dir/$changes\n");
-		Sbuild::Exception::Build->throw(error => "cannot parse $build_dir/$changes",
-		    failstage => "parse-changes");
-	    }
-	    close($F);
+    my @debcfiles = @cfiles;
+    foreach (@debcfiles) {
+        my $deb = "$build_dir/$_";
+        next if $deb !~ /(\Q$host_arch\E|all)\.(udeb|deb)$/;
 
+        $self->log_subsubsection("$_");
+        my $dpkg_info
+          = $session->read_command({ COMMAND => ["dpkg", "--info", $deb] });
+        if (!$dpkg_info) {
+            $self->log_error("Can't spawn dpkg: $! -- can't dump info\n");
+        } else {
+            $self->log($dpkg_info);
+        }
+        $self->log("\n");
+        my $dpkg_contents = $session->read_command({
+                COMMAND => ["sh", "-c", "dpkg --contents $deb 2>&1 | sort -k6"]
+            });
+        if (!$dpkg_contents) {
+            $self->log_error("Can't spawn dpkg: $! -- can't dump info\n");
+        } else {
+            $self->log($dpkg_contents);
+        }
+        $self->log("\n");
+    }
 
-	    if ($self->get_conf('OVERRIDE_DISTRIBUTION')) {
-		$pchanges->{Distribution} = $self->get_conf('DISTRIBUTION');
-	    }
-
-	    my $sys_build_dir = $self->get_conf('BUILD_DIR');
-	    my $F2 = $session->get_write_file_handle("$build_dir/$changes.new");
-	    if (!$F2) {
-		$self->log("Cannot create $build_dir/$changes.new\n");
-		$self->log("Distribution field may be wrong!!!\n");
-		if ($build_dir) {
-		    if(!$session->copy_from_chroot("$build_dir/$changes", ".")) {
-			$self->log_error("Could not copy $build_dir/$changes to .\n");
-		    }
-		}
-	    } else {
-		$pchanges->output(\*STDOUT);
-		$pchanges->output(\*$F2);
-
-		close( $F2 );
-
-		$session->rename("$build_dir/$changes.new", "$build_dir/$changes");
-		if ($?) {
-		    $self->log("$build_dir/$changes.new could not be " .
-			    "renamed to $build_dir/$changes: $?\n");
-		    $self->log("Distribution field may be wrong!!!");
-		}
-		if ($build_dir) {
-		    if (!$session->copy_from_chroot("$build_dir/$changes", "$sys_build_dir")) {
-			$self->log("Could not copy $build_dir/$changes to $sys_build_dir");
-		    }
-		}
-	    }
-
-	    return $pchanges;
-	};
-
-	$changes = $self->get_changes();
-	if (!defined($changes)) {
-	    $self->log_error(".changes is undef. Cannot copy build results.\n");
-	    return 0;
-	}
-	my @cfiles;
-	if ($session->test_regular_file_readable("$build_dir/$changes")) {
-	    my(@do_dists, @saved_dists);
-	    $self->log_subsubsection("$changes:");
-
-	    my $pchanges = &$copy_changes($changes);
-	    $self->set('Changes File', $self->get_conf('BUILD_DIR') . "/$changes");
-
-	    my $checksums = Dpkg::Checksums->new();
-	    $checksums->add_from_control($pchanges);
-
-	    push(@cfiles, $checksums->get_files());
-
-	}
-	else {
-	    $self->log_error("Can't find $changes -- can't dump info\n");
-	}
-
-	if ($self->get_conf('SOURCE_ONLY_CHANGES')) {
-	    my $so_changes = $self->get('Package_SVersion') . "_source.changes";
-	    $self->log_subsubsection("$so_changes:");
-	    my $genchangescmd = ['dpkg-genchanges', '--build=source'];
-	    if (defined $self->get_conf('SIGNING_OPTIONS')) {
-		if (ref($self->get_conf('SIGNING_OPTIONS')) eq 'ARRAY') {
-		    push (@{$genchangescmd}, @{$self->get_conf('SIGNING_OPTIONS')});
-		} elsif (length $self->get_conf('SIGNING_OPTIONS')) {
-		    push (@{$genchangescmd}, $self->get_conf('SIGNING_OPTIONS'));
-		}
-	    }
-	    my $changes_opts = $self->get_changes_opts();
-	    if ($changes_opts) {
-		    push (@{$genchangescmd}, @{$changes_opts});
-	    }
-	    my $cfile = $session->read_command(
-		{ COMMAND => $genchangescmd,
-		    USER => $self->get_conf('BUILD_USER'),
-		    PRIORITY => 0,
-		    DIR => $dscdir});
-	    if (!$cfile) {
-		$self->log_error("dpkg-genchanges --build=source failed\n");
-		Sbuild::Exception::Build->throw(error => "dpkg-genchanges --build=source failed",
-		    failstage => "source-only-changes");
-	    }
-	    if (!$session->write_file("$build_dir/$so_changes", $cfile)) {
-		$self->log_error("cannot write content to $build_dir/$so_changes\n");
-		Sbuild::Exception::Build->throw(error => "cannot write content to $build_dir/$so_changes",
-		    failstage => "source-only-changes");
-	    }
-
-	    my $pchanges = &$copy_changes($so_changes);
-	}
-
-	$self->log_subsection("Buildinfo");
-
-	foreach (@cfiles) {
-	    my $deb = "$build_dir/$_";
-	    next if $deb !~ /\.buildinfo$/;
-	    my $buildinfo = $session->read_file($deb);
-	    if (!$buildinfo) {
-		$self->log_error("Cannot read $deb\n");
-	    } else {
-		$self->log($buildinfo);
-		$self->log("\n");
-	    }
-	}
-
-	$self->log_subsection("Package contents");
-
-	my @debcfiles = @cfiles;
-	foreach (@debcfiles) {
-	    my $deb = "$build_dir/$_";
-	    next if $deb !~ /(\Q$host_arch\E|all)\.(udeb|deb)$/;
-
-	    $self->log_subsubsection("$_");
-	    my $dpkg_info = $session->read_command({COMMAND => ["dpkg", "--info", $deb]});
-	    if (!$dpkg_info) {
-		$self->log_error("Can't spawn dpkg: $! -- can't dump info\n");
-	    }
-	    else {
-		$self->log($dpkg_info);
-	    }
-	    $self->log("\n");
-	    my $dpkg_contents = $session->read_command({COMMAND => ["sh", "-c", "dpkg --contents $deb 2>&1 | sort -k6"]});
-	    if (!$dpkg_contents) {
-		$self->log_error("Can't spawn dpkg: $! -- can't dump info\n");
-	    }
-	    else {
-		$self->log($dpkg_contents);
-	    }
-	    $self->log("\n");
-	}
-
-	foreach (@cfiles) {
-	    push( @space_files, $self->get_conf('BUILD_DIR') . "/$_");
-	    if (!$session->copy_from_chroot("$build_dir/$_", $self->get_conf('BUILD_DIR'))) {
-		$self->log_error("Could not copy $build_dir/$_ to " . $self->get_conf('BUILD_DIR') . "\n");
-	    }
-	}
+    foreach (@cfiles) {
+        push(@space_files, $self->get_conf('BUILD_DIR') . "/$_");
+        if (
+            !$session->copy_from_chroot(
+                "$build_dir/$_", $self->get_conf('BUILD_DIR'))
+        ) {
+            $self->log_error("Could not copy $build_dir/$_ to "
+                  . $self->get_conf('BUILD_DIR')
+                  . "\n");
+        }
     }
 
     $self->set('This Space', $self->check_space(@space_files));
 
-    return $rv == 0 ? 1 : 0;
+    return 1;
 }
 
 # Produce a hash suitable for ENV export
@@ -3422,23 +3489,12 @@ sub open_build_log {
     $self->log("sbuild (Debian sbuild) $version ($release_date) on $hostname\n");
 
     my $arch_string = $self->get('Host Arch');
-    my $head1 = $self->get('Package');
+    my $head = $self->get('Package');
     if ($self->get('Version')) {
-	$head1 .= ' ' . $self->get('Version');
+	$head .= ' ' . $self->get('Version');
     }
-    $head1 .= ' (' . $arch_string . ') ';
-    my $head2 = strftime_c "%a, %d %b %Y %H:%M:%S +0000",
-			 gmtime($self->get('Pkg Start Time'));
-    my $head = $head1;
-    # If necessary, insert spaces so that $head1 is left aligned and $head2 is
-    # right aligned. If the sum of the length of both is greater than the
-    # available space of 76 characters, then no additional padding is
-    # inserted.
-    if (length($head1) + length($head2) <= 76) {
-	$head .= ' ' x (76 - length($head1) - length($head2));
-    }
-    $head .= $head2;
-    $self->log_section($head);
+    $head .= ' (' . $arch_string . ') ';
+    $self->log_section_t($head, $self->get('Pkg Start Time'));
 
     $self->log("Package: " . $self->get('Package') . "\n");
     if (defined $self->get('Version')) {
@@ -3480,7 +3536,7 @@ sub close_build_log {
 	$self->set_status('failed');
     }
 
-    $self->log_subsection('Summary');
+    $self->log_subsection_t('Summary', time);
     $self->generate_stats();
     $self->log_stats();
 

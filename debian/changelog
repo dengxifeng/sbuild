@@ -1,42 +1,145 @@
-sbuild (0.86.3~bpo12+2) bookworm-backports; urgency=medium
-
-  [ Jochen Sprickerhof ]
-  * Rebuild for bookworm-backports.
-    - cherry picked from 0.88.1 in trixie
-  * Add distribution to piuparts
-
-  [ Johannes Schauer Marin Rodrigues ]
-  * Be more elaborate with explanation for insufficient disk space
-    (Closes: #1087656)
-
-  [ Chris Hofstaedtler ]
-  * Reword schroot/unshare compat warning
-
-  [ Johannes Schauer Marin Rodrigues ]
-  * bin/sbuild-usernsexec: do not attempt bind-mounting something that does
-    not exist on the outside
-  * bin/sbuild-usernsexec: be more verbose about what failed to mount
-
-  [ Emanuele Rocca ]
-  * bin/sbuild-usernsexec: fix passwd typos
-
-  [ Jochen Sprickerhof ]
-  * Add newline to uidmap error message (Closes: #1089126)
-
-  [ Julian Andres Klode ]
-  * d/t/build-procenv: Cat the debootstrap.log if it fails
-
-  [ Niko Tyni ]
-  * Use build start time when generating binNMU timestamp (Closes: #1089088)
-
- -- Jochen Sprickerhof <jspricke@debian.org>  Sat, 21 Dec 2024 08:23:49 +0100
-
-sbuild (0.86.3~bpo12+1) bookworm-backports; urgency=medium
+sbuild (0.88.1~bpo12+1) bookworm-backports; urgency=medium
 
   * Rebuild for bookworm-backports.
   * Revert use of mmdebstrap hook (file not in bookworm)
 
- -- Jochen Sprickerhof <jspricke@debian.org>  Sun, 03 Nov 2024 09:23:16 +0100
+ -- Jochen Sprickerhof <jspricke@debian.org>  Sun, 29 Dec 2024 23:23:51 +0100
+
+sbuild (0.88.1) unstable; urgency=medium
+
+  [ Helmut Grohne ]
+  * configure apt's barbarian architectures for the cross build profile
+
+  [ Johannes Schauer Marin Rodrigues ]
+  * lib/Sbuild/ResolverBase.pm: disable the sbuild-cross-resolver without
+    apt-utils in the chroot
+
+ -- Johannes Schauer Marin Rodrigues <josch@debian.org>  Mon, 16 Dec 2024 13:55:17 +0100
+
+sbuild (0.88.0) unstable; urgency=medium
+
+  [ Johannes Schauer Marin Rodrigues ]
+  * Breaking change: UNSHARE_MMDEBSTRAP_EXTRA_ARGS now supports globs and
+    regexes as keys and is a list instead of a hash. The last part means that
+    if you set $unshare_mmdebstrap_extra_args in your ~/.sbuildrc, you have to
+    convert it to a list. See sbuild.conf(5) for examples and documentation.
+    (Closes: #1088653)
+  * lib/Sbuild/ChrootUnshare.pm:
+     - eval replacement string to be able to reference matches in the regex
+     - support distro mangle replacement strings containing a prefix to $1
+     - filter out CHRTYPE and BLKTYPE entries from tarballs (Closes: #1068382)
+  * lib/Sbuild/Conf.pm: also replace percent-escapes in the mmdebstrap
+    arguments
+  * debian/tests/unshare:
+     - disable cross-builds until #1088971 is fixed in autopkgtest
+     - use --bd-uninstallable-explainer=apt because the dose explainer does not
+       respect apt pinning and thus presents useless successes
+  * lib/Sbuild/Build.pm:
+     - don't copy in /usr/lib/apt/solvers/apt from the outside (Closes:
+       #1088836)
+     - refactor condition to avoid nesting and reduce indentation
+     - be more verbose about dpkg-buildpackage failures
+  * bin/sbuild-cross-resolver: support debug output when used by the apt
+    BD_UNINSTALLABLE_EXPLAINER for cross building
+  * Add a few more 'I:' status messages
+
+  [ Samuel Henrique ]
+  * Add .*-security to UNSHARE_MMDEBSTRAP_DISTRO_MANGLE (closes: #1088655)
+
+  [ Chris Hofstaedtler ]
+  * example.sbuildrc: drop "1;"
+
+  [ Jochen Sprickerhof ]
+  * Pass host architecture to piuparts
+  * Fix mmdebstrap command when keep_tarball is not set
+  * Add newline to uidmap error message (Closes: #1089126)
+  * Map any UNRELEASED.* string to unstable
+
+  [ Emanuele Rocca ]
+  * bin/sbuild-usernsexec: fix passwd typos
+
+  [ Julian Andres Klode ]
+  * d/t/build-procenv: Cat the debootstrap.log if it fails
+
+  [ Matthias Klose ]
+  * add timestamps to subsection logging (Closes: #1088662)
+
+  [ Niko Tyni ]
+  * Use build start time when generating binNMU timestamp (Closes: #1089088)
+
+  [ Richard Lewis ]
+  * Remove old dependencies
+
+  [ Santiago Vila ]
+  * Use standard location for perl
+
+ -- Johannes Schauer Marin Rodrigues <josch@debian.org>  Sun, 15 Dec 2024 22:39:40 +0100
+
+sbuild (0.87.1) unstable; urgency=medium
+
+  [ Johannes Schauer Marin Rodrigues ]
+  * prefer ~/.config/sbuild/config.pl over ~/.sbuildrc (Closes: #1087378)
+  * default build path is /build/reproducible-path and switch off log filtering
+  * bin/sbuild: run dpkg-buildpackage --target clean instead of running
+    debian/rules clean under fakeroot
+  * lib/Sbuild/Conf.pm:
+     - throw out FAKEROOT
+     - add UNSHARE_MMDEBSTRAP_DISTRO_MANGLE
+  * lib/Sbuild/ChrootUnshare.pm:
+     - create new tarball for a chroot given via --chroot if it was missing
+     - always print mmdebstrap invocation when creating new chroot tarballs
+     - if mmdebstrap failed unlink (probably empty) tarball
+     - print out the files that were ignored because they are empty
+     - also translate UNRELEASED->unstable via unshare_mmdebstrap_distro_mangle
+  * bin/sbuild-usernsexec:
+     - do not attempt bind-mounting something that does not exist on the
+       outside
+     - be more verbose about what failed to mount
+  * bin/sbuild-cross-resolver: switch license to mit/expat
+  * Be more elaborate with explanation for insufficient disk space
+    (Closes: #1087656)
+  * debian/tests/unshare: test cross compilation
+  * debian/copyright: modernize
+
+  [ Alexis Murzeau ]
+  * lib/Sbuild/Base.pm: add function to add items to array conf options
+  * lib/Sbuild/Options.pm: replace uses of push by push_conf
+  * test/sbuild-options-parsing.pl: test that options correctly set conf
+    variables
+
+  [ Jochen Sprickerhof ]
+  * Improve wording about future schroot deprecation
+  * Use mmdebstrap to create piuparts chroot
+
+  [ Chris Hofstaedtler ]
+  * Reword schroot/unshare compat warning
+
+ -- Johannes Schauer Marin Rodrigues <josch@debian.org>  Mon, 25 Nov 2024 11:17:42 +0100
+
+sbuild (0.87.0) unstable; urgency=medium
+
+  [ Johannes Schauer Marin Rodrigues ]
+  * If a tarball can't be found, create a chroot on-demand using mmdebstrap.
+    This version introduces an experimental new feature for the unshare
+    backend which is supposed to make sbuild more easy to use because sbuild
+    will manage the chroot tarballs itself.  With unshare-mode, sbuild will
+    now automatically create a chroot tarball upon startup using mmdebstrap
+    if it cannot find one in ~/.cache/sbuild.  This feature can be disabled
+    by setting $unshare_mmdebstrap_auto_create=0; in your ~/.sbuildrc. If
+    you like the feature and you would like to keep the tarballs sbuild
+    creates so that they can be re-used in subsequent invocations of sbuild,
+    you can set $unshare_mmdebstrap_keep_tarball=1; in your ~/.sbuildrc.
+    This will also make sbuild update an existing tarball (by re-creating
+    it) if it has become too old. The maximum age of a chroot tarball can be
+    specified by setting $unshare_mmdebstrap_max_age to a maximum age value
+    in seconds (default is 604800, which is one week). To customize the
+    chroot tarball creation, refer to the setting
+    UNSHARE_MMDEBSTRAP_EXTRA_ARGS in your sbuild.conf(5).
+
+  [ Jochen Sprickerhof ]
+  * Use empty release in unshare autopkgtest (Closes: #1085450)
+
+ -- Johannes Schauer Marin Rodrigues <josch@debian.org>  Tue, 12 Nov 2024 00:09:38 +0100
 
 sbuild (0.86.3) unstable; urgency=medium
 

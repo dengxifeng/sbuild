@@ -31,6 +31,7 @@ use Sbuild qw(isin);
 use Sbuild::ConfBase;
 use Sbuild::Sysconfig;
 use Dpkg::Build::Info;
+use Sbuild::Utility qw(glob_to_regex natatime);
 
 BEGIN {
     use Exporter ();
@@ -275,7 +276,7 @@ sub setup ($) {
 	'UNSHARE_TMPDIR_TEMPLATE'			=> {
 	    TYPE => 'STRING',
 	    VARNAME => 'unshare_tmpdir_template',
-	    GROUP => 'Programs',
+	    GROUP => 'Chroot options (unshare)',
 	    DEFAULT => '/tmp/tmp.sbuild.XXXXXXXXXX',
 	    HELP => 'Template used to create the temporary unpack directory for the unshare chroot mode.'
 	    # CLI_OPTIONS => ['--unshare-tmpdir-template']
@@ -283,7 +284,7 @@ sub setup ($) {
 	'UNSHARE_BIND_MOUNTS'			=> {
 	    TYPE => 'ARRAY',
 	    VARNAME => 'unshare_bind_mounts',
-	    GROUP => 'Programs',
+	    GROUP => 'Chroot options (unshare)',
 	    CHECK =>  sub {
 		my $conf = shift;
 		my $entry = shift;
@@ -296,6 +297,138 @@ sub setup ($) {
 	    DEFAULT => [],
 	    HELP => 'Bind mount directories from the outside to a mountpoint inside the chroot in unshare mode.',
 	    EXAMPLE => '$unshare_bind_mounts = [ { directory => "/home/path/outside", mountpoint => "/path/inside" } ];'
+	},
+	'UNSHARE_MMDEBSTRAP_AUTO_CREATE' => {
+	    TYPE    => 'BOOL',
+	    DEFAULT => 1,
+	    VARNAME => 'unshare_mmdebstrap_auto_create',
+	    GROUP   => 'Chroot options (unshare)',
+	    HELP    => 'This is an experimental feature. In unshare mode, if the desired chroot tarball does not exist or if it is too old (see UNSHARE_MMDEBSTRAP_MAX_AGE), run mmdebstrap to create a new chroot that will be used for the build. Refer to UNSHARE_MMDEBSTRAP_EXTRA_ARGS to learn how to customize the mmdebstrap invocation for your chroots.'
+	  },
+	'MMDEBSTRAP' => {
+	    TYPE    => 'STRING',
+	    VARNAME => 'mmdebstrap',
+	    GROUP   => 'Chroot options (unshare)',
+	    CHECK   => sub {
+	        my $conf  = shift;
+	        my $entry = shift;
+	        my $key   = $entry->{'NAME'};
+	        # Only validate if needed.
+	        if ($conf->get('CHROOT_MODE') eq 'unshare' && $conf->get('UNSHARE_MMDEBSTRAP_AUTO_CREATE')) {
+	            $validate_program->($conf, $entry);
+	        }
+	    },
+	    DEFAULT     => 'mmdebstrap',
+	    HELP        => 'Path to mmdebstrap binary',
+	  },
+	'UNSHARE_MMDEBSTRAP_KEEP_TARBALL' => {
+	    TYPE => 'BOOL',
+	    DEFAULT => 0,
+	    VARNAME => 'unshare_mmdebstrap_keep_tarball',
+	    GROUP => 'Chroot options (unshare)',
+	    HELP => 'This is an experimental feature. In unshare mode and only if UNSHARE_MMDEBSTRAP_AUTO_CREATE is true, write the created tarball back to its appropriate location in ~/.cache/sbuild/${release}-${arch}.tar. If a chroot tarball was given explicitly by passing a path with the --chroot option, that chroot will never be updated by sbuild. But if the chroot tarball was outdated (see UNSHARE_MMDEBSTRAP_MAX_AGE), it will still get re-created and used but not saved back to the given path.'
+	},
+	'UNSHARE_MMDEBSTRAP_EXTRA_ARGS' => {
+	    TYPE => 'HASH:STRING',
+	    DEFAULT => [
+	        "*-{backports,security}" => [ '--setup-hook=echo "deb http://deb.debian.org/debian %r main" > "$1"/etc/apt/sources.list.d/%r.list' ],
+	        qr/^(experimental|rc-buggy)$/ => [ '--setup-hook=echo "deb http://deb.debian.org/debian experimental main" > "$1"/etc/apt/sources.list.d/experimental.list' ],
+	    ],
+	    GET => sub {
+	        my $conf  = shift;
+	        my $entry = shift;
+	
+	        my $retval = $conf->_get($entry->{'NAME'});
+	        if (!defined $retval) {
+	            return [];
+	        }
+	        if (ref($retval) eq "HASH") {
+	            print STDERR "E: Since sbuild 0.87.2, \$unshare_mmdebstrap_extra_args is an ARRAY, not a HASH. Please convert {\"foo\"=>[],\"bar\"=>[]} into [\"foo\"=>[],\"bar\"=>[]]\n";
+	            die '$unshare_mmdebstrap_extra_args must be ARRAY, not HASH';
+	        }
+	
+	        my $dist     = $conf->get('DISTRIBUTION');
+	        my $hostarch = $conf->get('HOST_ARCH');
+	        my %percent  = (
+	            '%'                   => '%',
+	            'a'                   => $hostarch,
+	            'SBUILD_HOST_ARCH'    => $hostarch,
+	            'r'                   => $dist,
+	            'SBUILD_DISTRIBUTION' => $dist,
+	        );
+	
+	        my $keyword_pat = join("|",
+	            sort { length $b <=> length $a || $a cmp $b }
+	              keys %percent);
+	        my $newretval = [];
+	        my $it        = natatime 2, @{$retval};
+	        while (my ($key, $oldval) = $it->()) {
+	            # first mangle the values
+	            my $newval = [];
+	            foreach my $val (@{$oldval}) {
+	                $val =~ s{\%($keyword_pat)}{$percent{$1} || $&}msxge;
+	                push @{$newval}, $val;
+	            }
+	            # then mangle the key unless the key is a regex
+	            if (ref($key) eq "Regexp") {
+	                push @{$newretval}, $key, $newval;
+	                next;
+	            }
+	            (my $newkey = $key) =~ s{
+	                # Match a percent followed by a valid keyword
+	                \%($keyword_pat)
+	            }{
+	                # Substitute with the appropriate value only if it's defined
+	                $percent{$1} || $&
+	            }msxge;
+	            # if key contains glob chars, turn it into a regex
+	            if ($newkey =~ m/[{}\[\]*?]/) {
+	                $newkey = glob_to_regex($newkey);
+	            }
+	            push @{$newretval}, $newkey, $newval;
+	        }
+	        return $newretval;
+	      },
+	    VARNAME => 'unshare_mmdebstrap_extra_args',
+
+	    GROUP => 'Chroot options (unshare)',
+	    HELP => 'This is an experimental feature. In unshare mode, when mmdebstrap is run because UNSHARE_MMDEBSTRAP_AUTO_CREATE was set to true, pass these extra arguments to the mmdebstrap invocation. The option array is given as key/value pairs. Each key will be matched against strings created from sbuild configuration variables, namely: DISTRIBUTION, DISTRIBUTION-BUILD_ARCH, DISTRIBUTION-BUILD_ARCH-HOST_ARCH as well as against the name of the chroot itself (defined if you use --chroot). If a key matches one of these strings, the value, containing extra mmdebstrap arguments is appended to the mmdebstrap argument list. A key can be a plain string, in which case glob-style expressions can be used. If the key is a plain string, it has to fully match. If the key is a plain string, percentage escapes %a and %r will be replaced by host architecture and distribution of the current build, respectively. A key can also be a precompiled qr// regular expression but match groups cannot be referenced in the extra arguments. The value is an array of extra arguments which are appended to the end of the mmdebstrap exec array.',
+	    EXAMPLE => '
+$unshare_mmdebstrap_extra_args = [
+   "*-%a-arm64" => [ ... ] # options for cross-builds with arm64 as the host architecture
+   "debcargo-unstable-%a" => ["--include=dh-cargo,cargo"], # %a will be replaced by the host architecture
+   "ubuntu-*" => [ "--components=main,universe,multiverse" ], # add universe and multiverse for ubuntu
+   "/srv/custom-chroot.tar" => [ "--variant=apt", --arch="i386,ppc64el" ],
+   qr/(jessie|stretch)-amd64/ => [ ... ] # do something special for jessie and stretch
+   "{jessie,stretch}-amd64"   => [ ... ] # the same as above but with a glob instead of a regex
+];'
+	},
+	'UNSHARE_MMDEBSTRAP_ENV_CMND'			=> {
+	    TYPE => 'ARRAY',
+	    VARNAME => 'unshare_mmdebstrap_env_cmnd',
+	    GROUP => 'Chroot options (unshare)',
+	    DEFAULT => [],
+	    HELP => 'This is an experimental feature. In unshare mode, when mmdebstrap is used to create the chroot environment, prefix that command with this option array.',
+	    EXAMPLE => '$unshare_mmdebstrap_env_cmnd = [ "env", "TMPDIR=/dev/shm/" ];'
+	},
+	'UNSHARE_MMDEBSTRAP_MAX_AGE' => {
+	    TYPE => 'NUMERIC',
+	    DEFAULT => 604800, # one week like the buildds use
+	    VARNAME => 'unshare_mmdebstrap_max_age',
+	    GROUP => 'Chroot options (unshare)',
+	    HELP => 'This is an experimental feature. In unshare mode, with UNSHARE_MMDEBSTRAP_AUTO_CREATE=1, consider tarballs as outdated if they are older than the number of seconds given by this option. A negative value completely disables this check.'
+	},
+	'UNSHARE_MMDEBSTRAP_DISTRO_MANGLE' => {
+	    TYPE => 'ARRAY:STRING',
+	    VARNAME => 'unshare_mmdebstrap_distro_mangle',
+	    GROUP => 'Chroot options (unshare)',
+	    DEFAULT => [
+	        qr/^(experimental|rc-buggy|UNRELEASED|UNRELEASED.*)$/ => 'unstable',
+	        qr/^(.*)-backports$/ => '$1',
+	        qr/^(.*)-security$/ => '$1',
+	    ],
+	    HELP => 'The distribution you want to build for might be an "overlay" for another distribution. For example if you build for stable-backports, you want to create a chroot for stable and then add backports or to build for experimental you want to build for unstable and then add experimental on top. This option allows one to perform this name mangling from distribution name to desired base distribution. The option array is given as substitution pairs. The first regex which matches is applied and the remaining regexes are skipped.',
+	    EXAMPLE => "\$unshare_mmdebstrap_distro_mangle = [qr/(.*)-armhf\$/ => '\$1-arm64']"
 	},
 	'ENABLE_NETWORK'				=> {
 	    TYPE => 'STRING',
@@ -364,15 +497,6 @@ sub setup ($) {
 	    },
 	    HELP => 'Additional command-line options for autopkgtest-virt-*',
 	    CLI_OPTIONS => ['--autopkgtest-virt-server-opt', '--autopkgtest-virt-server-opts']
-	},
-	# Do not check for the existance of fakeroot because it's needed
-	# inside the chroot and not on the host
-	'FAKEROOT'				=> {
-	    TYPE => 'STRING',
-	    VARNAME => 'fakeroot',
-	    GROUP => 'Programs',
-	    DEFAULT => 'fakeroot',
-	    HELP => 'Path to fakeroot binary'
 	},
 	'APT_GET'				=> {
 	    TYPE => 'STRING',
@@ -533,7 +657,7 @@ sub setup ($) {
 	    TYPE => 'BOOL',
 	    VARNAME => 'log_filter',
 	    GROUP => 'Logging options',
-	    DEFAULT => 1,
+	    DEFAULT => 0,
 	    HELP => 'Filter variable strings from log messages such as the chroot name and build directory'
 	},
 	'LOG_DIR_AVAILABLE'			=> {
@@ -736,10 +860,18 @@ sub setup ($) {
 		    if !isin($conf->get('CHROOT_MODE'),
 			     qw(schroot sudo autopkgtest unshare));
 		if (!defined($conf->_get($entry->{'NAME'}))) {
+                    my $config_path = '~/.config/sbuild/config.pl';
+                    if (length($ENV{'XDG_CONFIG_HOME'})) {
+                        $config_path
+                          = $ENV{'XDG_CONFIG_HOME'} . '/sbuild/config.pl';
+                    }
 		    print STDERR "The Debian buildds switched to the \"unshare\" backend and sbuild will default to it in the future.\n";
-		    print STDERR "To start using \"unshare\" add this to your `~/.sbuildrc`:\n";
+                    print STDERR ("To start using \"unshare\" add this to "
+                          . "your `$config_path`:\n");
 		    print STDERR "\t\$chroot_mode = \"unshare\";\n";
-		    print STDERR "If you want to keep the old \"schroot\" mode even in the future, add the following to your `~/.sbuildrc`:\n";
+                    print STDERR ("If you want to keep the old \"schroot\" "
+                          . "mode even in the future, add the following to your `$config_path`:\n"
+                    );
 		    print STDERR "\t\$chroot_mode = \"schroot\";\n";
 		    print STDERR "\t\$schroot = \"schroot\";\n";
 		}
@@ -783,8 +915,8 @@ sub setup ($) {
 	    TYPE => 'STRING',
 	    VARNAME => 'build_path',
 	    GROUP => 'Build options',
-	    DEFAULT => undef,
-	    HELP => 'By default the package is built in a path of the following format /build/packagename-XXXXXX/packagename-version/ where XXXXXX is a random ascii string. This option allows one to specify a custom path where the package is built inside the chroot. The sbuild user in the chroot must have permissions to create the path. Common writable locations are subdirectories of /tmp or /build. Using /tmp might be dangerous, because (depending on the chroot backend) the /tmp inside the chroot might be a world writable location that can be accessed by processes outside the chroot. The directory /build can only be accessed by the sbuild user and group and should be a safe location. The buildpath must be an empty directory because the last component of the path will be removed after the build is finished. Notice that depending on the chroot backend (see CHROOT_MODE), some locations inside the chroot might be bind mounts that are shared with other sbuild instances. You must avoid using these shared locations as the build path or otherwise concurrent runs of sbuild will likely fail. With the default schroot chroot backend, the directory /build is shared between multiple schroot sessions. You can change this behaviour in /etc/schroot/sbuild/fstab. The behaviour of other chroot backends will vary.',
+	    DEFAULT => '/build/reproducible-path',
+	    HELP => 'This option allows one to specify a custom path where the package is built inside the chroot. The sbuild user in the chroot must have permissions to create the path. Common writable locations are subdirectories of /tmp or /build. Using /tmp might be dangerous, because (depending on the chroot backend) the /tmp inside the chroot might be a world writable location that can be accessed by processes outside the chroot. The directory /build can only be accessed by the sbuild user and group and should be a safe location. The buildpath must be an empty directory because the last component of the path will be removed after the build is finished. Notice that depending on the chroot backend (see CHROOT_MODE), some locations inside the chroot might be bind mounts that are shared with other sbuild instances. You must avoid using these shared locations as the build path or otherwise concurrent runs of sbuild will likely fail. With the default schroot chroot backend, the directory /build is shared between multiple schroot sessions. You can change this behaviour in /etc/schroot/sbuild/fstab. The behaviour of other chroot backends will vary. To let sbuild choose a random build location of the format /build/packagename-XXXXXX/packagename-version/ where XXXXXX is a random ascii string, set this variable to "undef" or the empty string.',
 	    CLI_OPTIONS => ['--build-path']
 	},
 	'DSC_DIR'				=> {
@@ -1236,9 +1368,9 @@ $crossbuild_core_depends = {
                 if (!defined($retval)) {
                     if ($conf->get('CHROOT_MODE') eq 'unshare') {
                         $retval = [
-                            "--basetgz=$HOME/.cache/sbuild/%r-%a.tar",
-			    '--distribution=%r',
-                            '--fake-essential-packages=systemd-sysv'
+                            '--distribution=%SBUILD_DISTRIBUTION',
+			    '--arch=%SBUILD_HOST_ARCH',
+                            "--bootstrapcmd=mmdebstrap --skip=check/empty --variant=minbase",
                         ];
                     } else {
                         $retval = [];
@@ -1272,28 +1404,7 @@ $crossbuild_core_depends = {
 	    TYPE => 'ARRAY:STRING',
 	    VARNAME => 'piuparts_root_args',
 	    GROUP => 'Build validation',
-            DEFAULT => undef,
-            GET     => sub {
-                my $conf  = shift;
-                my $entry = shift;
-
-                my $retval = $conf->_get($entry->{'NAME'});
-
-                if (!defined($retval)) {
-                    if ($conf->get('CHROOT_MODE') eq 'unshare') {
-                        $retval = [
-                            'PATH=/sbin:/bin', 'unshare',
-                            '--pid',           '--fork',
-                            '--mount-proc',    '--map-root-user',
-                            '--map-auto'
-                        ];
-                    } else {
-                        $retval = [];
-                    }
-                }
-
-                return $retval;
-              },
+	    DEFAULT => [],
 	    HELP => 'Preceding arguments to launch piuparts as root. With the default value (the empty array) "sudo --" will be used as a prefix unless sbuild is run in unshare mode. If the first element in the array is the empty string, no prefixing will be done. If the value is a scalar, it will be prefixed by that string. If the scalar is an empty string, no prefixing will be done.',
 	    EXAMPLE =>
 '# prefix with "sudo --":
@@ -1603,8 +1714,20 @@ sub read ($) {
 
     my $HOME = $conf->get('HOME');
 
-    my $files = ["$Sbuild::Sysconfig::paths{'SBUILD_CONF'}",
-		 "$HOME/.sbuildrc"];
+    my $files           = ["$Sbuild::Sysconfig::paths{'SBUILD_CONF'}"];
+
+    # prefer ~/.config/sbuild/config.pl over ~/.sbuildrc
+    my $sbuild_config_home = $conf->get('HOME') . "/.config/sbuild";
+    if (length($ENV{'XDG_CONFIG_HOME'})) {
+        $sbuild_config_home = $ENV{'XDG_CONFIG_HOME'} . '/sbuild';
+    }
+    if (-r "$sbuild_config_home/config.pl") {
+        push @{$files}, "$sbuild_config_home/config.pl";
+    } elsif (-r "$HOME/.sbuildrc") {
+        print STDOUT ("I: consider moving your ~/.sbuildrc "
+              . "to $sbuild_config_home/config.pl\n");
+        push @{$files}, "$HOME/.sbuildrc";
+    }
 
     push @{$files}, $ENV{'SBUILD_CONFIG'} if defined $ENV{'SBUILD_CONFIG'};
 
