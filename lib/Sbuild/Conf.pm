@@ -327,7 +327,7 @@ sub setup ($) {
 	'UNSHARE_MMDEBSTRAP_EXTRA_ARGS' => {
 	    TYPE => 'HASH:STRING',
 	    DEFAULT => [
-	        "*-{backports,security}" => [ '--setup-hook=echo "deb http://deb.debian.org/debian %r main" > "$1"/etc/apt/sources.list.d/%r.list' ],
+	        "*-{backports}" => [ '--setup-hook=echo "deb http://deb.debian.org/debian %r main" > "$1"/etc/apt/sources.list.d/%r.list' ],
 	        qr/^(experimental|rc-buggy)$/ => [ '--setup-hook=echo "deb http://deb.debian.org/debian experimental main" > "$1"/etc/apt/sources.list.d/experimental.list' ],
 	    ],
 	    GET => sub {
