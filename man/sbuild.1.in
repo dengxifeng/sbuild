@@ -323,13 +323,19 @@ for more information.
 .BR "\-\-apt\-update"
 .TQ
 .BR "\-\-no\-apt\-update"
-Run (or do not run) apt\-get update in the chroot before executing the build,
-overriding the default setting.
-This option has no effect on updating the internal sbuild apt repository, the
-repository for extra packages (see \-\-extra\-package) and the repositories given
-via \-\-extra\-repository. These are always updated. Thus, this option only
-influences updates of the default repositories of the chroot.
-This command line option sets the \fBAPT_UPDATE\fP configuration variable. See
+Run (or do not run) apt\-get update in the chroot before executing the build.
+This option only applies to the default repositories of the chroot: the
+internal sbuild apt repository, the repository for extra packages (see
+\fB\-\-extra\-package\fP) and any repositories set via
+\fB\-\-extra\-repository\fP are always updated. It is not recommended to use
+\fB\-\-no\-apt\-update\fP because you should build using the latest available
+packages in each distribution. If you do disable updates you need to ensure
+that the chroot contains downloaded package lists or apt will be unable to
+install any packages and the build is likely to fail. If you are using the
+unshare chroot mode you can add \fB\-\-skip=cleanup/apt/lists\fP to
+\fB$unshare_mmdebstrap_extra_args\fP to retain the package lists inside the
+chroot taball.  This command line option sets the \fBAPT_UPDATE\fP
+configuration variable. See
 .BR sbuild.conf (5)
 for more information.
 .TP
