@@ -173,9 +173,9 @@ sub chroot_auto_create {
     }
 
     my @commonargs = (
-        "mmdebstrap",   "--variant=buildd",
-        "--arch=$arch", "--skip=output/mknod",
-        "--format=tar", $basedist,
+        $self->get_conf("MMDEBSTRAP"),
+        "--variant=buildd", "--arch=$arch", "--skip=output/mknod",
+        "--format=tar",     $basedist,
     );
     my $extraargs = [];
     if (scalar(@{ $self->get_conf('UNSHARE_MMDEBSTRAP_EXTRA_ARGS') })) {
@@ -428,15 +428,44 @@ sub begin_session {
     }
 
     if ($self->get_conf('UNSHARE_MMDEBSTRAP_AUTO_CREATE')) {
-        # in this branch we maybe are either:
-        #  - creating a new chroot tarball if $chroot is undefined or
-        #  - update an existing tarball or
-        #  - create a temporary chroot directory
-        $chroot = $self->chroot_auto_create($chroot, $rootdir);
-        if (!defined $chroot) {
-            print STDERR "E: auto-creating chroot failed\n";
-            return 0;
+        my $found = 0;
+        if ($self->get_conf('MMDEBSTRAP') =~ /\//
+            and -x $self->get_conf('MMDEBSTRAP')) {
+            # found as absolute or relative path
+            $found = 1;
+        } else {
+            # if there is no slash, search in $PATH
+            foreach my $path (split /:/, $self->get_conf('PATH')) {
+                if (
+                    -x File::Spec->catfile($path,
+                        $self->get_conf('MMDEBSTRAP'))) {
+                    $found = 1;
+                    last;
+                }
+            }
         }
+        if (!$found) {
+            print STDERR ("W: UNSHARE_MMDEBSTRAP_AUTO_CREATE requires "
+                  . "mmdebstrap which was not found. Not attempting to "
+                  . "auto-create chroot.\n");
+        } else {
+            # in this branch we maybe are either:
+            #  - creating a new chroot tarball if $chroot is undefined or
+            #  - update an existing tarball or
+            #  - create a temporary chroot directory
+            $chroot = $self->chroot_auto_create($chroot, $rootdir);
+            if (!defined $chroot) {
+                print STDERR "E: auto-creating chroot failed\n";
+                return 0;
+            }
+        }
+    }
+
+    if (!defined $chroot) {
+        # if UNSHARE_MMDEBSTRAP_AUTO_CREATE was true, but mmdebstrap was not
+        # installed, then we can end up here
+        print STDERR "E: session cannot start without chroot\n";
+        return 0;
     }
 
     my $tarball = undef;

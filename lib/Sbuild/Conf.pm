@@ -310,13 +310,9 @@ sub setup ($) {
 	    VARNAME => 'mmdebstrap',
 	    GROUP   => 'Chroot options (unshare)',
 	    CHECK   => sub {
-	        my $conf  = shift;
-	        my $entry = shift;
-	        my $key   = $entry->{'NAME'};
-	        # Only validate if needed.
-	        if ($conf->get('CHROOT_MODE') eq 'unshare' && $conf->get('UNSHARE_MMDEBSTRAP_AUTO_CREATE')) {
-	            $validate_program->($conf, $entry);
-	        }
+		# Do not check for the presence of mmdebstrap, even if
+		# "unshare" is the chosen chroot mode. It should be perfectly
+		# possible to run sbuild without mmdebstrap installed.
 	    },
 	    DEFAULT     => 'mmdebstrap',
 	    HELP        => 'Path to mmdebstrap binary',
