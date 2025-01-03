@@ -58,7 +58,7 @@ die "Unsupported output type $output"
 
 
 
-my @keys = sort $conf->get_keys();
+my @keys = $conf->get_keys();
 
 # print "KEYS: " . join(", ", @keys) . "\n";
 

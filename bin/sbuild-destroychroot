@@ -28,13 +28,13 @@ package Conf;
 sub setup {
     my $conf = shift;
 
-    my %destroychroot_keys = (
+    my @destroychroot_keys = (
 	'CHROOT_SUFFIX'				=> {
 	    DEFAULT => '-sbuild'
 	},
     );
 
-    $conf->set_allowed_keys(\%destroychroot_keys);
+    $conf->set_allowed_keys(@destroychroot_keys);
 }
 
 

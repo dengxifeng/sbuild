@@ -95,7 +95,7 @@ sub setup ($) {
     $main::HOME = $HOME; # TODO: Remove once Buildd.pm uses $conf
     my $arch = $conf->get('ARCH');
 
-    my %buildd_keys = (
+    my @buildd_keys = (
 	'ADMIN_MAIL'				=> {
 	    TYPE => 'STRING',
 	    VARNAME => 'admin_mail',
@@ -374,7 +374,7 @@ sub setup ($) {
 ];'
 	});
 
-    $conf->set_allowed_keys(\%buildd_keys);
+    $conf->set_allowed_keys(@buildd_keys);
     Buildd::ClientConf::setup($conf);
 }
 

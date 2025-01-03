@@ -25,6 +25,7 @@ use strict;
 use warnings;
 
 use Sbuild qw(isin);
+use Sbuild::Utility qw(natatime);
 
 BEGIN {
     use Exporter ();
@@ -105,7 +106,7 @@ sub init_allowed_keys {
     chomp(my $native_arch =
 	  readpipe("dpkg --print-architecture"));
 
-    my %common_keys = (
+    my @common_keys = (
 	'PATH'					=> {
 	    TYPE => 'STRING',
 	    VARNAME => 'path',
@@ -256,7 +257,7 @@ sub init_allowed_keys {
 	},
     );
 
-    $self->set_allowed_keys(\%common_keys);
+    $self->set_allowed_keys(@common_keys);
 }
 
 sub new {
@@ -277,7 +278,7 @@ sub new {
 sub get_keys {
     my $self = shift;
 
-    return keys(%{$self->{'KEYS'}});
+    return @{$self->{'ORDERED_KEYS'}};
 }
 
 sub is_default {
@@ -444,13 +445,13 @@ sub set {
 
 sub set_allowed_keys {
     my $self = shift;
-    my $allowed_keys = shift;
 
-    foreach (keys %{$allowed_keys}) {
-	$allowed_keys->{$_}->{'NAME'} = $_;
-	$self->{'KEYS'}->{$_} = $allowed_keys->{$_}
+    my $it = natatime 2, @_;
+    while (my ($key, $val) = $it->()) {
+	$val->{'NAME'} = $key;
+	$self->{'KEYS'}->{$key} = $val;
+	push @{$self->{'ORDERED_KEYS'}}, $key;
     }
-
 }
 
 sub check {

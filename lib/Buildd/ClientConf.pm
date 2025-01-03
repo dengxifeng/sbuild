@@ -93,7 +93,7 @@ sub setup ($) {
     our $HOME = $conf->get('HOME');
     my $arch = $conf->get('ARCH');
 
-    my %db_keys = (
+    my @db_keys = (
 	'SSH'					=> {
 	    TYPE => 'STRING',
 	    VARNAME => 'ssh',
@@ -171,7 +171,7 @@ sub setup ($) {
 	    HELP => 'Architecture for database'
 	});
 
-    $conf->set_allowed_keys(\%db_keys);
+    $conf->set_allowed_keys(@db_keys);
 }
 
 1;

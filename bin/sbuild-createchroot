@@ -39,7 +39,7 @@ sub setup {
     $keyring = '/etc/apt/trusted.gpg'
 	if -f '/etc/apt/trusted.gpg';
 
-    my %createchroot_keys = (
+    my @createchroot_keys = (
 	'CHROOT_PREFIX'				=> {
 	    DEFAULT => undef
 	},
@@ -99,7 +99,7 @@ sub setup {
 	},
     );
 
-    $conf->set_allowed_keys(\%createchroot_keys);
+    $conf->set_allowed_keys(@createchroot_keys);
 }
 
 package Options;

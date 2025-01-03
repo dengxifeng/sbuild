@@ -126,7 +126,7 @@ sub setup ($) {
 
     our $HOME = $conf->get('HOME');
 
-    my %sbuild_keys = (
+    my @sbuild_keys = (
 	'CHROOT'				=> {
 	    TYPE => 'STRING',
 	    VARNAME => 'chroot',
@@ -1697,7 +1697,7 @@ $external_commands = {
 	}
     );
 
-    $conf->set_allowed_keys(\%sbuild_keys);
+    $conf->set_allowed_keys(@sbuild_keys);
 }
 
 sub read ($) {

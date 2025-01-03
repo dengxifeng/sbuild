@@ -72,7 +72,7 @@ sub setup ($) {
 
     my $arch = $conf->get('ARCH');
 
-    my %buildd_dist_keys = (
+    my @buildd_dist_keys = (
 	'DIST_NAME'				=> {
 	    DEFAULT => 'unstable'
 	},
@@ -142,7 +142,7 @@ sub setup ($) {
 	},
         );
 
-    $conf->set_allowed_keys(\%buildd_dist_keys);
+    $conf->set_allowed_keys(@buildd_dist_keys);
 
     Buildd::ClientConf::setup($conf);
 }

@@ -69,7 +69,7 @@ sub setup ($) {
 	    if !-d $home_directory . "/" . $directory;
     };
 
-    my %dupload_queue_keys = (
+    my @dupload_queue_keys = (
 	'DUPLOAD_LOCAL_QUEUE_DIR'		=> {
 	    CHECK => $validate_directory_in_home,
 	    DEFAULT => 'upload'
@@ -79,7 +79,7 @@ sub setup ($) {
 	},
     );
 
-    $conf->set_allowed_keys(\%dupload_queue_keys);
+    $conf->set_allowed_keys(@dupload_queue_keys);
 
     Buildd::ClientConf::setup($conf);
 }

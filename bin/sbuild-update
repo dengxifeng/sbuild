@@ -29,7 +29,7 @@ package Conf;
 sub setup {
     my $conf = shift;
 
-    my %update_keys = (
+    my @update_keys = (
 	'COMPAT'				=> {
 	    DEFAULT => 1
 	},
@@ -56,7 +56,7 @@ sub setup {
 	},
     );
 
-    $conf->set_allowed_keys(\%update_keys);
+    $conf->set_allowed_keys(@update_keys);
 }
 
 package Options;
