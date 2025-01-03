@@ -434,9 +434,6 @@ sub set {
 	} else {
 	    $value = $self->_set_value($key, $value);
 	}
-	if ($self->{'CHECK'} && defined($entry->{'CHECK'})) {
-	    $entry->{'CHECK'}->($self, $entry);
-	}
 	$entry->{'NAME'} = $key;
 	return $value;
     } else {
@@ -534,6 +531,13 @@ END
 
 	my $varname = $conf->_get_varname($key);
 	$script .= "\$conf->set('$key', \$$varname);\n";
+    }
+
+    foreach my $key (@keys) {
+        next if $conf->_get_group($key) =~ m/^__/;
+
+        my $varname = $conf->_get_varname($key);
+        $script .= "\$conf->check('$key');\n";
     }
 
     $script .= $custom_setup
