@@ -231,6 +231,7 @@ cat << END > "${AUTOPKGTEST_TMP}/test-pkg-1.0/debian/source/format"
 END
 
 mmdebstrap --mode=unshare --variant=apt \
+	--include=ca-certificates \
 	--architecture="$nativearch,$foreignarch" \
 	--debug \
 	--hook-dir=/usr/share/mmdebstrap/hooks/copy-host-apt-sources-and-preferences \
