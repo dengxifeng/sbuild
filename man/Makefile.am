@@ -55,22 +55,22 @@ buildd.conf.man: $(abs_top_srcdir)/tools/sbuild-dumpconfig $(abs_top_srcdir)/lib
 	  $< buildd man > $@
 
 sbuild.conf.5: sbuild.conf.5.in defs.man sbuild.conf.man
-	soelim $< > $@
+	soelim -r $< > $@
 
 buildd.conf.5: buildd.conf.5.in defs.man buildd.conf.man
-	soelim $< > $@
+	soelim -r $< > $@
 
 %.1: %.1.in defs.man
-	soelim $< > $@
+	soelim -r $< > $@
 
 %.5: %.5.in defs.man
-	soelim $< > $@
+	soelim -r $< > $@
 
 %.7: %.7.in defs.man
-	soelim $< > $@
+	soelim -r $< > $@
 
 %.8: %.8.in defs.man
-	soelim $< > $@
+	soelim -r $< > $@
 
 CLEANFILES = 				\
 	sbuild.conf.man			\
