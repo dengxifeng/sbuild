@@ -562,14 +562,15 @@ sub begin_session {
         my $pid_decompress = fork();
         if ($pid_decompress == 0) {
             open(STDOUT, '>&', $decompress_writer);
+            open(STDIN, '<', $tarball);
             close $filter_reader;
             close $tar_reader;
             close $filter_writer;
             if ($self->get_conf('DEBUG')) {
                 printf STDERR (
-                    "running $decompress[0] --decompress --stdout $tarball\n");
+                    "running $decompress[0] --decompress --stdout\n");
             }
-            exec @decompress, $tarball;
+            exec @decompress;
         }
         my $pid_filter = fork();
         if ($pid_filter == 0) {
