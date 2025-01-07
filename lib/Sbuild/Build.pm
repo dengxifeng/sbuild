@@ -2463,6 +2463,19 @@ sub build {
 		}
 	} else {
 		$self->log_subsubsection("Check unpacked source");
+		if (   $self->get_conf('CHROOT_MODE') eq 'schroot'
+			&& $self->get_conf('BUILD_PATH') eq '/build/reproducible-path'
+			&& $self->get_conf('PURGE_BUILD_DIRECTORY') ne 'always') {
+			$session->run_command({
+				COMMAND => ['mountpoint', '-q', '/build'],
+				USER    => 'root'
+			});
+			if ($? == 0) {
+				$self->log_warning(
+"The unpacked source directory already exists, you are using schroot mode, PURGE_BUILD_DIRECTORY is not 'always' and /build is a mountpoint. To prevent clobbering an existing unpacked source directory, either:\n - use a randomized build path by setting \$build_path = undef;\n - purge the build directory by setting \$purge_build_directory = 'always'\n - avoid persistent mount on /build\n - switch from schroot mode to unshare mode by using \$chroot_mode = 'unshare';\n"
+				);
+			}
+		}
 		# check if the unpacked tree is really the version we need
 		my $clog = $session->read_command({
 			COMMAND  => ['dpkg-parsechangelog'],
