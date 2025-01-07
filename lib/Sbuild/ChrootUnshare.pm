@@ -824,7 +824,7 @@ sub get_command_internal {
     defined($options->{'DIR'}) && $options->{'DIR'};
 
     if (!defined $user || $user eq "") {
-	$user = $self->get_conf('USERNAME');
+	$user = $self->get_conf('BUILD_USER');
     }
 
     if (!defined($dir)) {
