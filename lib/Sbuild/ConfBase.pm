@@ -221,9 +221,25 @@ sub init_allowed_keys {
 	    TYPE => 'STRING',
 	    VARNAME => 'build_user',
 	    GROUP => 'Core options',
-	    DEFAULT => $username,
+	    DEFAULT => undef,
 	    IGNORE_DEFAULT => 1, # don't write the username into the config
-	    HELP => 'Username used for running dpkg-buildpackage. By default the user running sbuild is used within the chroot as well but that might allow a process from within the chroot to break out of the chroot by attaching to a process running outside the chroot with eg. gdb and then becoming root inside the chroot through schroot and thus be able to leave the chroot.'
+	    GET => sub {
+		my $conf = shift;
+		my $entry = shift;
+
+		my $retval = $conf->_get($entry->{'NAME'});
+
+                if (!defined($retval)) {
+                    if ($conf->get('CHROOT_MODE') eq 'unshare') {
+                        $retval = "sbuild";
+                    } else {
+                        $retval = $username;
+                    }
+                }
+
+		return $retval;
+	    },
+	    HELP => 'Username used for running dpkg-buildpackage. By default the user running sbuild and `sbuild` for the unshare mode is used within the chroot as well but that might allow a process from within the chroot to break out of the chroot by attaching to a process running outside the chroot with eg. gdb and then becoming root inside the chroot through schroot and thus be able to leave the chroot.'
 	},
 	'VERBOSE'				=> {
 	    TYPE => 'NUMERIC',
