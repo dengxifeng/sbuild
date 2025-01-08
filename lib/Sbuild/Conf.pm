@@ -882,6 +882,17 @@ $unshare_mmdebstrap_extra_args = [
 	    HELP => 'Mechanism to use for chroot virtualisation.  Possible value are "schroot" (default), "sudo", "autopkgtest" and "unshare".',
 	    CLI_OPTIONS => ['--chroot-mode']
 	},
+	'CHROOT_ALIASES'			=> {
+	    TYPE    => 'HASH:STRING',
+	    VARNAME => 'chroot_aliases',
+	    GROUP   => 'Chroot options',
+	    DEFAULT => {
+	        "UNRELEASED" => "unstable",
+	        "sid"        => "unstable",
+	        "rc-buggy"   => "experimental"
+	    },
+	    HELP => 'A mapping of distribution names to their aliases which will be used to look up chroots. This is similar to the "aliases" schroot configuration option.'
+	},
 	'CHROOT_SPLIT'				=> {
 	    TYPE => 'BOOL',
 	    VARNAME => 'chroot_split',

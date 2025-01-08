@@ -86,6 +86,11 @@ sub find {
 	$distribution =~ s/^[^:]+://msx;
     }
 
+    if (defined $self->get_conf('CHROOT_ALIASES')
+        && exists $self->get_conf('CHROOT_ALIASES')->{$distribution}) {
+        $distribution = $self->get_conf('CHROOT_ALIASES')->{$distribution};
+    }
+
     my $chroots = $self->get('Chroots');
 
     # Don't do strict arch checking if ARCH == HOST_ARCH.

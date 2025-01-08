@@ -172,6 +172,13 @@ sub chroot_auto_create {
         }
     }
 
+    if (defined $self->get_conf('CHROOT_ALIASES')
+        && exists $self->get_conf('CHROOT_ALIASES')->{$dist}) {
+        my $newdist = $self->get_conf('CHROOT_ALIASES')->{$dist};
+        print STDERR "I: '$newdist' is configured as an alias for '$dist'\n";
+        $dist = $newdist;
+    }
+
     my @commonargs = (
         $self->get_conf("MMDEBSTRAP"),
         "--variant=buildd", "--arch=$arch", "--skip=output/mknod",
