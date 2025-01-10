@@ -2295,6 +2295,28 @@ sub build {
 	}
     }
 
+    {
+        my $resolver = $self->get('Dependency Resolver');
+
+        $session->run_command({
+            COMMAND  => ['dpkg-buildtree', 'is-rootless'],
+            USER     => 'root',
+            PRIORITY => 0,
+            DIR      => $dscdir
+        });
+        if ($? != 0) {
+            $self->log_subsubsection("Install fakeroot");
+            $resolver->add_dependencies('FAKEROOT', 'fakeroot:native');
+            if (!$resolver->install_deps('fakeroot', 'FAKEROOT')) {
+                Sbuild::Exception::Build->throw(
+                    error =>
+                      "Package build dependencies not satisfied; skipping",
+                    failstage => "install-deps"
+                );
+            }
+        }
+    }
+
     $self->log_subsubsection("Check disk space");
     chomp(my $current_usage = $session->read_command({ COMMAND => ["du", "-k", "-s", "$dscdir"]}));
     if ($?) {
