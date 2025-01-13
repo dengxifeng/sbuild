@@ -1813,6 +1813,14 @@ $external_commands = {
 			  'Also produce a changes file suitable for a source-only upload.',
 			CLI_OPTIONS => ['--source-only-changes']
 		},
+		'BUILD_AS_ROOT_WHEN_NEEDED' => {
+			TYPE    => 'BOOL',
+			VARNAME => 'build_as_root_when_needed',
+			GROUP   => 'Build options',
+			DEFAULT => 0,
+			HELP    =>
+'Build packages as root when Rules-Requires-Root: binary-targets.'
+		},
 		'BD_UNINSTALLABLE_EXPLAINER' => {
 			TYPE    => 'STRING',
 			VARNAME => 'bd_uninstallable_explainer',

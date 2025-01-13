@@ -2848,11 +2848,28 @@ sub build {
 	$self->log_subsubsection("dpkg-buildpackage");
 	$self->log("Command: " . join(' ', @{$buildcmd}) . "\n");
 
+	my $dpkg_build_user = $self->get_conf('BUILD_USER');
+	if ($self->get_conf('BUILD_AS_ROOT_WHEN_NEEDED')) {
+		# is-rootless was added in 1.22.12
+		my $dpkg_version_ok = Dpkg::Version->new("1.22.12");
+		if ($self->get('Dpkg Version') >= $dpkg_version_ok) {
+			$session->run_command({
+				COMMAND  => ['dpkg-buildtree', 'is-rootless'],
+				USER     => 'root',
+				PRIORITY => 0,
+				DIR      => $dscdir
+			});
+			if ($? != 0) {
+				$dpkg_build_user = "root";
+			}
+		}
+	}
+
 	my $command = {
 		COMMAND        => $buildcmd,
 		ENV            => \%buildenv,
 		ENV_FILTER     => \@env_filter,
-		USER           => $self->get_conf('BUILD_USER'),
+		USER           => $dpkg_build_user,
 		SETSID         => 1,
 		PRIORITY       => 0,
 		DIR            => $dscdir,
