@@ -228,6 +228,7 @@ if ($perlinux32) {
 if ($ARGV[0] eq "--" || scalar @ARGV < 3) {
     shift;
     exec @ARGV;
+    die "Failed to exec: $ARGV[0]: $!";
 }
 
 # When the pid namespace is also unshared, then processes expect a master
@@ -454,6 +455,7 @@ if (!-d "$rootdir/proc") {
 
 if (!$pivotroot) {
     exec @ARGV;
+    die "Failed to exec: $ARGV[0]: $!";
 }
 
 if (defined $ENV{'SBUILD_ENABLE_PIVOT_ROOT'}) {
@@ -513,3 +515,4 @@ if (defined $ENV{'SBUILD_ENABLE_PIVOT_ROOT'}) {
 }
 
 exec @ARGV;
+die "Failed to exec: $ARGV[0]: $!";

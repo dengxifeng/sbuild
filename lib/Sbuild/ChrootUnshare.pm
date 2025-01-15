@@ -300,6 +300,7 @@ sub chroot_auto_create {
                   . join(" ", @cmdline)
                   . "\n");
             exec @cmdline;
+            die "Failed to exec mmdebstrap: $!";
         }
         my $tarpid = fork();
         if ($tarpid == 0) {
@@ -319,6 +320,7 @@ sub chroot_auto_create {
             }
 
             exec @cmdline;
+            die "Failed to exec tar inside sbuild-usernsexec: $!";
         }
         close($tar_reader);
         close($mm_writer);
@@ -578,6 +580,7 @@ sub begin_session {
                     "running $decompress[0] --decompress --stdout\n");
             }
             exec @decompress;
+            die "Failed to exec: $decompress[0]: $!";
         }
         my $pid_filter = fork();
         if ($pid_filter == 0) {
@@ -666,6 +669,7 @@ sub begin_session {
                 printf STDERR ("running " . (join " ", @cmd) . "\n");
             }
             exec @cmd;
+            die "Failed to exec tar inside sbuild-usernsexec: $!";
         }
         close $filter_reader;
         close $decompress_writer;
