@@ -1492,7 +1492,7 @@ sub check_architectures {
     # beforehand.
     my @all_foreign_arches = split /\s+/, $session->read_command({
 	    COMMAND => ['dpkg', '--print-foreign-architectures'],
-	    USER => $self->get_conf('USERNAME'),
+	    USER => $self->get_conf('BUILD_USER'),
 	});
     if ($? != 0) {
         $self->log_error("dpkg --print-foreign-architectures failed\n");
@@ -3098,7 +3098,7 @@ sub check_space {
     # get the required space for the unpacked source package in the chroot
     $space = $self->get('Session')->read_command(
 	{ COMMAND => ['du', '-k', '-s', $pkgbuilddir],
-	    USER => $self->get_conf('USERNAME'),
+	    USER => $self->get_conf('BUILD_USER'),
 	    PRIORITY => 0,
 	    DIR => '/'});
 
