@@ -181,13 +181,15 @@ sub setup ($) {
 		my $retval = $conf->_get($entry->{'NAME'});
 
 		if (!defined($retval)) {
-		    if ($conf->get('BUILD_ARCH') ne $conf->get('HOST_ARCH')) {
-			# default for cross
-			$retval = $ENV{'DEB_BUILD_PROFILES'} || 'cross nocheck';
-		    } else {
-			# default for native
-			$retval = $ENV{'DEB_BUILD_PROFILES'} || '';
-		    }
+                    if (exists $ENV{'DEB_BUILD_PROFILES'}) {
+                        $retval = $ENV{'DEB_BUILD_PROFILES'};
+                    } elsif (
+                        $conf->get('BUILD_ARCH') ne $conf->get('HOST_ARCH')) {
+                        $retval = 'cross nocheck';
+                    } else {
+                        # default for native
+                        $retval = '';
+                    }
 		}
 
 		return $retval;
