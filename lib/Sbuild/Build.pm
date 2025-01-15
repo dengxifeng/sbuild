@@ -1494,6 +1494,10 @@ sub check_architectures {
 	    COMMAND => ['dpkg', '--print-foreign-architectures'],
 	    USER => $self->get_conf('USERNAME'),
 	});
+    if ($? != 0) {
+        $self->log_error("dpkg --print-foreign-architectures failed\n");
+        return 0;
+    }
     # we use an anonymous subroutine so that the referenced variables are
     # automatically rebound to their current values
     my $check_deb_arch = sub {
