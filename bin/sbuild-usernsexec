@@ -2,15 +2,59 @@
 # SPDX-FileCopyrightText: Copyright 2024 Johannes Schauer Marin Rodrigues <josch@debian.org>
 # SPDX-License-Identifier: MIT
 #
-# This command is like:
-# $ lxc-usernsexec -- lxc-unshare -s 'MOUNT|PID|UTSNAME|IPC' -- chroot rootfs
+# This script, similar to lxc-usernsexec, runs commands in a namespace
+# created by unshare (with or without chrooting). Unlike unshare(1) it
+# ensures that system componants like dev, proc and sys work
+# appropriately inside the namespace.
 #
-# How to run with pivot root (you can throw in --nonet or --32bit):
-# bin/sbuild-usernsexec --pivotroot b:0:100000:65536 ./chroot username /path -- bash
+# Example 1: run id as 'root' in the namespace (no chroot)
+# $ SUBUIDS="$(awk -F: "\$1==\"$USER\"{print \"u:0:\" \$2 \":\" \$3}" /etc/subuid)"
+# $ SUBGIDS="$(awk -F: "\$1==\"$USER\"{print \"g:0:\" \$2 \":\" \$3}" /etc/subgid)"
+# $ sbuild-usernsexec "$SUBUIDS" "$SUBGIDS" -- id
 #
-# Or like this without:
-# bin/sbuild-usernsexec b:0:100000:65536 -- sh -c "exit 1"
+# The $SUBUIDS argument determins how users are 'mapped' from the host
+# to the namespace: For example, 'u:0:100000:65536' ensures that what
+# appears to be root (uid 0) inside the namespace is actually user
+# 100000 on the host, and similarly for the next 65536 uids (see
+# subuid(5)). The $SUBGID is similar but for groups.
+
+# Example 2a: Unpack a chroot tarball, with 'correct' user- and group-ids
+# $ /usr/libexec/sbuild-usernsexec "$SUBUIDS" "$SUBGIDS" -- mkdir /tmp/unpacked
+# $ /usr/libexec/sbuild-usernsexec "$SUBUIDS" "$SUBGIDS" -- \
+#   tar --directory=/tmp/unpacked --exclude=./dev/* \
+#       -zxf - < ~/.cache/sbuild/chroot.tar.gz
+
+# Example 2b: run a shell (/tmp/unpacked/bin/bash) with apparent
+# 'root' privilages in the namespace (which will actually be running
+# as an unprivilated user on the host):
+# $ env PATH=/usr/sbin:/usr/bin USER=root LOGNAME=root \
+#     /usr/libexec/sbuild-usernsexec "$SUBUIDS" "$SUBGIDS" \
+#     --pivotroot --nosetsid /tmp/unpacked root / -- bash -i
 #
+# This populates /dev in the chroot, sets the hostname and mounts
+# usual things like /proc and /sys in the chroot session.
+#
+# The "--" is required to separate this script's options from the
+# command to be run. As well as --pivotroot and --nosetsid, this
+# script understands --nonet to prevent the chroot accessing the
+# network, and --32bit to set a 32-bit personality(2).  You can also
+# request directories be bind-mounted into the namespace by passing a
+# directory on the host and a mountpoint after the 'unpackdir user
+# dir' part:
+# /usr/libexec/sbuild-usernsexec "$SUBUIDS" "$SUBGIDS" \
+#   /tmp/unpacked root / /dir/on/host mnt/point/inside/namespace  -- bash -i
+
+# Example 3c: repack the tarball to preserve changes:
+# $ /usr/libexec/sbuild-usernsexec "$SUBUIDS" "$SUBGIDS" -- \
+# $     tar --directory=/tmp/unpacked --exclude=./dev/* \
+#            --one-file-system -czf - . > /tmp/new-chroot.tar.gz
+# $ mv /tmp/new-chroot.tar.gz ~/.cache/sbuild/chroot.tar.gz
+
+# Example 3d: discard the session:
+# $ /usr/libexec/sbuild-usernsexec "$SUBUIDS" "$SUBGIDS" -- \
+#       rm --one-file-system -rf /tmp/unpacked
+
+
 # Here is an "interesting" set of packages which FTBFS with 'unshare' mode in
 # April 2024: buildbot debugpy dumb-init foolscap globus-gram-job-manager
 # heimdal idzebra kf5-messagelib kpat libapp-daemon-perl
@@ -34,7 +78,7 @@
 # daemontools (#1092530), ucspi-tcp (#1092535) and ipsvd (#1090184)
 #
 # When making changes to the unshare backend, consider testing against
-# above list of packages.
+# the above list of packages.
 
 use strict;
 use warnings;
