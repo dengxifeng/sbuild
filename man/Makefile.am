@@ -56,6 +56,8 @@ buildd.conf.man: $(abs_top_srcdir)/tools/sbuild-dumpconfig $(abs_top_srcdir)/lib
 
 sbuild.conf.5: sbuild.conf.5.in defs.man sbuild.conf.man
 	soelim -r $< > $@
+# \$ (used in the example for $environment_filter) needs to be escaped as \e$
+	sed -i 's/\\\$$/\\e$$/g' $@
 
 buildd.conf.5: buildd.conf.5.in defs.man buildd.conf.man
 	soelim -r $< > $@
