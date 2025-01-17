@@ -610,17 +610,16 @@ END
 		if ($self->get_conf('LOG_COLOUR')) {
 			$self->log_info("Setting up log color...\n");
 		}
-		$self->build_log_colour('red',    '^E: ');
-		$self->build_log_colour('yellow', '^W: ');
-		$self->build_log_colour('green',  '^I: ');
-		$self->build_log_colour('red',    '^Status:');
-		$self->build_log_colour('green',  '^Status: successful$');
-		$self->build_log_colour('yellow', '^Keeping session: ');
-		$self->build_log_colour('red',    '^Lintian:');
-		$self->build_log_colour('yellow', '^Lintian: warn$');
-		$self->build_log_colour('green',  '^Lintian: pass$');
-		$self->build_log_colour('green',  '^Lintian: info$');
-		$self->build_log_colour('red',    '^Piuparts:');
+		$self->build_log_colour('red',        '^E: ');
+		$self->build_log_colour('yellow',     '^W: ');
+		$self->build_log_colour('green',      '^I: ');
+		$self->build_log_colour('red',        '^Status:');
+		$self->build_log_colour('green',      '^Status: successful$');
+		$self->build_log_colour('yellow',     '^Keeping session: ');
+		$self->build_log_colour('green',      '^Lintian: successful');
+		$self->build_log_colour('bright_red', '^Lintian: failed');
+		$self->build_log_colour('red', '^Lintian: failed - policy violation');
+		$self->build_log_colour('red', '^Piuparts:');
 		$self->build_log_colour('green',  '^Piuparts: pass$');
 		$self->build_log_colour('red',    '^Autopkgtest:');
 		$self->build_log_colour('yellow', '^Autopkgtest: no tests$');
@@ -2038,28 +2037,47 @@ sub run_lintian {
 	close $pipe;
 
 	$self->log("\n");
-	if ($?) {
-		my $status = $? >> 8;
-		my $why    = "unknown reason";
-		$self->set('Lintian Reason', 'fail') if ($status == 2);
-		$why = "runtime error"               if ($status == 1);
-		$why = "policy violation"            if ($status == 2);
-		$why = "received signal " . $? & 127 if ($? & 127);
-		$self->log_error("Lintian run failed ($why)\n");
-
-		return 0;
-	} else {
-		$self->set('Lintian Reason', 'pass');
-		if ($lintian_output =~ m/^I: /m) {
-			$self->set('Lintian Reason', 'info');
-		}
-		if ($lintian_output =~ m/^W: /m) {
-			$self->set('Lintian Reason', 'warn');
-		}
+	# find worst non-overridden tag from lintian (these might be
+	# present in a successful run, depending on the lintian options
+	# used)
+	my $lintian_worst_message = 'no issues';
+	if ($lintian_output =~ m/^E: /m) {
+		$lintian_worst_message = 'error';
+	} elsif ($lintian_output =~ m/^W: /m) {
+		$lintian_worst_message = 'warn';
+	} elsif ($lintian_output =~ m/^I: /m) {
+		$lintian_worst_message = 'info';
+	} elsif ($lintian_output =~ m/^P: /m) {
+		$lintian_worst_message = 'pedantic';
+	} elsif ($lintian_output =~ m/^X: /m) {
+		$lintian_worst_message = 'experimental';
 	}
 
-	$self->log_info("Lintian run was successful.\n");
-	return 1;
+	my $status = $? >> 8;
+	my $result = "unknown";
+	if ($? & 127) {
+		$result = "failed - received signal " . $? & 127;
+	} elsif ($status == 0) {
+		$result = "successful";
+	} elsif ($status == 1) {
+		$result = "failed - runtime error";
+	} elsif ($status == 2) {
+		$result = "failed - policy violation";
+	}
+
+	if ($lintian_worst_message ne 'no issues') {
+		$result .= " (worst tag: $lintian_worst_message)";
+	}
+
+	$self->set('Lintian Reason', "$result");
+
+	if ($status == 0) {
+		$self->log_info("Lintian run $result\n");
+		return 1;
+	} else {
+		$self->log_error("Lintian run $result\n");
+		return 0;
+	}
 }
 
 sub run_piuparts {
