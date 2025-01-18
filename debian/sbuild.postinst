@@ -28,9 +28,9 @@ case "$1" in
 	# If sbuild is a user group, migrate to a system group.  Save
 	# a list of group members, then add them back to the new group
 	# once created.
-	SGID="$(grep ^sbuild: /etc/group | sed -r -e 's/([^:]+):([^:]+):([^:]+):.*/\3/')"
+	SGID="$(getent group sbuild | sed -r -e 's/([^:]+):([^:]+):([^:]+):.*/\3/')"
 	if [ -n "$SGID" ] && [ "$SGID" -ge "1000" ]; then
-	    SUSR="$(grep ^sbuild: /etc/group | sed -r -e 's/([^:]+):([^:]+):([^:]+):(.*)$/\4/' -e 's/,/ /g')"
+	    SUSR="$(getent group sbuild | sed -r -e 's/([^:]+):([^:]+):([^:]+):(.*)$/\4/' -e 's/,/ /g')"
 	    delgroup --quiet sbuild
 	fi
 
