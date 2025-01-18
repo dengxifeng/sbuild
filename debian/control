@@ -19,7 +19,8 @@ Build-Depends-Indep: apt <!nocheck>,
                      libfilesys-df-perl,
                      libmime-lite-perl,
                      libyaml-tiny-perl,
-                     python3-all
+                     python3-all,
+                     shfmt <!nocheck>
 Standards-Version: 4.6.2
 Rules-Requires-Root: no
 Vcs-Browser: https://salsa.debian.org/debian/sbuild

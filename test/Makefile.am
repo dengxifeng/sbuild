@@ -24,7 +24,8 @@ include $(top_srcdir)/scripts/global.mk
 TESTS =				\
 	perl-syntax		\
 	sbuild-options-parsing.t	\
-	$(chroot_checks)
+	$(chroot_checks)	\
+	check-shfmt
 
 if SBUILD_CHROOT_CHECKS
 chroot_checks = 		\
@@ -47,4 +48,5 @@ EXTRA_DIST =			\
 	sbuild-hold.in		\
 	sbuild-checkpackages.in	\
 	sbuild.in		\
-	wanna-build
+	wanna-build		\
+	check-shfmt
