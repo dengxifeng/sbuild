@@ -937,7 +937,7 @@ sub check_ssh_master {
     my $new_master_pid = fork;
 
     #We are in the newly forked child:
-    if (defined($new_master_pid) && $new_master_pid == 0) {
+    if (defined($new_master_pid) && $new_master_pid == 0 && scalar @{$dist_config->get('WANNA_BUILD_SSH_CMD')} > 0) {
 	exec (@{$dist_config->get('WANNA_BUILD_SSH_CMD')}, "-MN");
     }
 

@@ -103,9 +103,9 @@ sub setup ($) {
 	    HELP => 'Path to ssh binary'
 	},
 	'WANNA_BUILD_SSH_CMD'			=> {
-	    TYPE => 'STRING',
+	    TYPE => 'ARRAY:STRING',
 	    GROUP => '__INTERNAL',
-	    DEFAULT => '',
+	    DEFAULT => [],
 	    HELP => 'Command to run wanna-build (set automatically from the other wanna-build options)'
 	},
 	'WANNA_BUILD_SSH_USER'			=> {
