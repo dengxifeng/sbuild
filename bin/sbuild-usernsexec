@@ -529,7 +529,7 @@ if (defined $ENV{'SBUILD_ENABLE_PIVOT_ROOT'}) {
 	chdir $dir or die "unable to chdir $dir: $!";
 } else {
 	chroot $rootdir or die "failed to chroot() to .: $!";
-	chdir $dir      or die "unable to chdir /: $!";
+	chdir $dir      or die "unable to chdir $dir: $!";
 }
 
 # Look up the uid and gid for $user without getpwnam as that could call into
