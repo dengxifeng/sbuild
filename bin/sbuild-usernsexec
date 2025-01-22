@@ -30,6 +30,9 @@
 # ruby-macaddr sasmodels silx tuned ucspi-tcp umockdev util-linux gpyfft
 # policykit-1 rust-lfs-core rust-udev
 #
+# These packages require supplementary groups being set:
+# daemontools (#1092530), ucspi-tcp (#1092535) and ipsvd (#1090184)
+#
 # When making changes to the unshare backend, consider testing against
 # above list of packages.
 
@@ -509,8 +512,49 @@ if (defined $ENV{'SBUILD_ENABLE_PIVOT_ROOT'}) {
         die "user $user not found in /etc/passwd";
     }
 
+
+    my @groups = ($gid);
+    open my $fh2, '<', '/etc/group'
+      or die "opening /etc/group failed: $!";
+    while (my $line = <$fh2>) {
+        chomp $line;
+        my @fields = split /:/, $line;
+        next unless $fields[3];
+        unless ($fields[2] =~ /\d+/) {
+            die "invalid /etc/group line: $line";
+        }
+        # skip primary group as it's already part of the array
+        next if $fields[2] == $gid;
+        foreach my $u (split /,/, $fields[3]) {
+            next unless $u eq $user;
+            push @groups, $fields[2];
+            last;
+        }
+    }
+    close $fh2;
+
+    my $gidarr = pack("I*", @groups);
+    my $len    = scalar @groups;
+    0 == syscall &SYS_setgroups, $len, $gidarr
+      or die "setgroups failed: $!";
+
+    # we must set the uid *after* setgroups() or otherwise we do not have
+    # permissions to set the set the list of supplementary group IDs
     0 == syscall &SYS_setgid, $gid or die "setgid failed: $!";
     0 == syscall &SYS_setuid, $uid or die "setuid failed: $!";
+
+    # sanity check for supplementary group membership
+    my @effgroups = POSIX::getgroups();
+    if (scalar @groups != scalar @effgroups) {
+        print STDERR ((join " ", @groups) . "\n");
+        print STDERR ((join " ", @effgroups) . "\n");
+        die "E: setgroups() did the wrong thing for user $user";
+    }
+    foreach my $i (0 .. $#groups) {
+        if ($groups[$i] ne $effgroups[$i]) {
+            die "E: setgroups() did the wrong thing";
+        }
+    }
 
 }
 
