@@ -32,7 +32,7 @@ use MIME::Base64;
 
 use Dpkg::Deps;
 use Sbuild::Base;
-use Sbuild qw(isin debug debug2);
+use Sbuild qw($devnull isin debug debug2);
 
 BEGIN {
     use Exporter ();
@@ -807,6 +807,32 @@ sub unset_removed {
 	}
     }
     debug("Removed from removed list: @_\n");
+}
+
+sub get_dpkg_version {
+    my $self = shift;
+
+    my $dpkgversion = version->new(0);
+    {
+        # we use pipe_command instead of read_command because we want to
+        # ignore non-zero exit code without printing an error message from
+        # dpkg versions before 1.20 which didn't have --robot
+        my $pipe = $self->get('Session')->pipe_command(
+            {
+                COMMAND   => [ 'dpkg', '--robot', '--version' ],
+                STREAMERR => $devnull
+            }
+        );
+        chomp(
+            my $content = do { local $/; <$pipe> }
+        );
+        close $pipe;
+        if ( $? == 0 and $content =~ /^([0-9.]+)( .*)?$/ ) {
+            # dpkg is new enough for the --robot option
+            $dpkgversion = version->new($1);
+        }
+    }
+    return $dpkgversion;
 }
 
 sub dump_build_environment {

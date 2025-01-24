@@ -2229,6 +2229,8 @@ sub build {
     my $host_arch = $self->get('Host Arch');
     my $build_arch = $self->get('Build Arch');
     my $session = $self->get('Session');
+    my $resolver = $self->get('Dependency Resolver');
+
 
     my( $rv, $changes );
     local( *PIPE, *F, *F2 );
@@ -2300,8 +2302,6 @@ sub build {
     }
 
     {
-        my $resolver = $self->get('Dependency Resolver');
-
         $session->run_command({
             COMMAND  => ['dpkg-buildtree', 'is-rootless'],
             USER     => 'root',
@@ -2523,29 +2523,9 @@ sub build {
     }
     push (@{$buildcmd}, 'dpkg-buildpackage');
 
-    my $dpkgversion = version->new(0);
-    {
-        # we use pipe_command instead of read_command because we want to
-        # ignore non-zero exit code without printing an error message from
-        # dpkg versions before 1.20 which didn't have --robot
-        my $pipe = $session->pipe_command(
-            {
-                COMMAND   => [ 'dpkg', '--robot', '--version' ],
-                STREAMERR => $devnull
-            }
-        );
-        chomp(
-            my $content = do { local $/; <$pipe> }
-        );
-        close $pipe;
-        if ( $? == 0 and $content =~ /^([0-9.]+)( .*)?$/ ) {
-            # dpkg is new enough for the --robot option
-            $dpkgversion = version->new($1);
-        }
-    }
     # since dpkg 1.20.0
     # will reset environment and umask to their vendor specific defaults
-    if ($dpkgversion >= "1.20.0") {
+    if ($resolver->get_dpkg_version() >= "1.20.0") {
 	push (@{$buildcmd}, '--sanitize-env');
     }
 
