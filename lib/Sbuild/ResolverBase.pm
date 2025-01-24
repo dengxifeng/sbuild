@@ -1271,13 +1271,18 @@ EOF
 
     # Now build the package:
     # NO_PKG_MANGLE=1 disables https://launchpad.net/pkgbinarymangler (only used on Ubuntu)
+    my @command = ( 'env', 'NO_PKG_MANGLE=1', 'dpkg-deb' );
+
+    # --root-owner-group was added in 1.19.0
+    if ($self->get_dpkg_version() >= "1.19.0") {
+	push (@command, '--root-owner-group');
+    }
+
+    push(@command, ('--build',  $dummy_pkg_dir, $dummy_deb));
+
+
     $session->run_command({
-            COMMAND => [
-                'env',      'NO_PKG_MANGLE=1',
-                'dpkg-deb', '--root-owner-group',
-                '--build',  $dummy_pkg_dir,
-                $dummy_deb
-            ],
+            COMMAND => \@command,
             USER     => $self->get_conf('BUILD_USER'),
             PRIORITY => 0
         });
