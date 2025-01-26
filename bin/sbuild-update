@@ -111,7 +111,8 @@ sub set_options {
 package main;
 
 use Getopt::Long;
-use Sbuild qw(help_text version_text usage_error check_group_membership);
+use Sbuild
+  qw(help_text version_text usage_error check_group_membership check_unshare);
 use Sbuild::Utility qw(setup cleanup);
 
 my $conf = Sbuild::Conf::new();
@@ -119,14 +120,7 @@ Conf::setup($conf);
 exit 1 if !defined($conf);
 my $options = Options->new($conf, "sbuild-update", "1");
 exit 1 if !defined($options);
-if ($conf->get('CHROOT_MODE') eq 'unshare') {
-	print "$0 is only useful for chroot_mode=\"schroot\" and \"sudo\".\n";
-	print "\n";
-	print "With the \"unshare\" mode, sbuild\-update is without function.\n";
-	print "Instead, recreate the tarball from scratch or let sbuild \n";
-	print "manage them for you.\n";
-	exit 1;
-}
+check_unshare($0, $conf);
 check_group_membership() if $conf->get('CHROOT_MODE') eq 'schroot';
 
 if ($conf->get('COMPAT')) {

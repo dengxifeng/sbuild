@@ -52,7 +52,7 @@ use locale;
 use POSIX qw(locale_h);
 use Getopt::Long;
 use Sbuild
-  qw(help_text version_text usage_error check_packages check_group_membership);
+  qw(help_text version_text usage_error check_packages check_group_membership check_unshare);
 use Sbuild::Conf    qw();
 use Sbuild::Utility qw(setup cleanup shutdown);
 
@@ -60,6 +60,7 @@ my $conf = Sbuild::Conf::new();
 exit 1 if !defined($conf);
 my $options = Options->new($conf, "sbuild-checkpackages", "1");
 exit 1 if !defined($options);
+check_unshare($0, $conf);
 check_group_membership();
 
 usage_error("sbuild-checkpackages", "--list or --set must be specified")

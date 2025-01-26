@@ -23,7 +23,8 @@ use strict;
 use warnings;
 
 use Getopt::Long;
-use Sbuild qw(help_text version_text usage_error check_group_membership);
+use Sbuild
+  qw(help_text version_text usage_error check_group_membership check_unshare);
 use Sbuild::Utility     qw(setup cleanup);
 use Sbuild::ChrootSetup qw(shell);
 use Sbuild::Sysconfig;
@@ -34,6 +35,7 @@ my $conf = Sbuild::Conf::new();
 exit 1 if !defined($conf);
 my $options = Sbuild::OptionsBase->new($conf, "sbuild-shell", "1");
 exit 1 if !defined($options);
+check_unshare($0, $conf);
 check_group_membership();
 
 usage_error("sbuild-shell", "Incorrect number of options") if (@ARGV != 1);

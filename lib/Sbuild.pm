@@ -43,7 +43,7 @@ BEGIN {
 
 	@EXPORT = qw($debug_level $devnull binNMU_version parse_date isin
 	  copy dump_file check_packages help_text version_text
-	  usage_error send_mail debug debug2 df
+	  usage_error send_mail debug debug2 df check_unshare
 	  check_group_membership dsc_files dsc_pkgver shellescape strftime_c);
 }
 
@@ -68,6 +68,7 @@ sub version_text ($);
 sub usage_error ($$);
 sub debug (@);
 sub debug2 (@);
+sub check_unshare($$);
 sub check_group_membership();
 sub dsc_files ($);
 sub shellescape ($);
@@ -365,6 +366,22 @@ sub df {
 
 	# This only happens if $dir was not a valid file or directory.
 	return 0;
+}
+
+sub check_unshare($$) {
+	my $prog = shift;
+	my $conf = shift;
+
+	if ($conf->get('CHROOT_MODE') eq 'unshare') {
+		print
+		  "$prog is only useful for chroot_mode=\"schroot\" and \"sudo\".\n";
+		print "\n";
+		print "With the \"unshare\" mode, it is without function.\n";
+		print "Instead, recreate tarballs from scratch or let sbuild \n";
+		print
+"manage them for you and use mmdebstrap_extra_args to do the custom setup.\n";
+		exit 1;
+	}
 }
 
 sub check_group_membership () {
