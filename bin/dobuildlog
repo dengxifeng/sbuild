@@ -1,4 +1,4 @@
-#!/bin/bash -e
+#!/bin/sh
 #
 # Copyright © 2002 Rick Younie <rick@def.debian.net>
 #

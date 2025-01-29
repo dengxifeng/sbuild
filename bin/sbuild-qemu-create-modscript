@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 # Copyright © 2020      Christian Kastner <ckk@debian.org>
@@ -87,7 +87,7 @@ fi
 
 # Mount point for a shared folder, if the VM is launched with one
 echo "Adding 9p to initramfs"
-echo -e "9p\n9pnet\n9pnet_virtio" >> "$VMROOT/etc/initramfs-tools/modules"
+printf "9p\n9pnet\n9pnet_virtio" >> "$VMROOT/etc/initramfs-tools/modules"
 chroot "$VMROOT" update-initramfs -u
 echo "Adding shared folder to fstab"
 mkdir -m 755 "$VMROOT/shared"
