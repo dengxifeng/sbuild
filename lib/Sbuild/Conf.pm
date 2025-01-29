@@ -126,6 +126,7 @@ sub setup ($) {
 	};
 
 	our $HOME = $conf->get('HOME');
+	my $TMPDIR = $ENV{'TMPDIR'} // "/tmp";
 
 	my @sbuild_keys = (
 		'CHROOT' => {
@@ -288,7 +289,7 @@ sub setup ($) {
 			TYPE    => 'STRING',
 			VARNAME => 'unshare_tmpdir_template',
 			GROUP   => 'Chroot options (unshare)',
-			DEFAULT => '/tmp/tmp.sbuild.XXXXXXXXXX',
+			DEFAULT => "$TMPDIR/tmp.sbuild.XXXXXXXXXX",
 			HELP    =>
 'Template used to create the temporary unpack directory for the unshare chroot mode.'
 			# CLI_OPTIONS => ['--unshare-tmpdir-template']
