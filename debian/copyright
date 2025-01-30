@@ -73,6 +73,10 @@ Files: bin/sbuild-usernsexec
 Copyright: 2024, Johannes Schauer Marin Rodrigues <josch@debian.org>
 License: Expat
 
+Files: test/check-shfmt
+Copyright: (C) 2025, Richard Lewis <richard.lewis.debian@googlemail.com>
+License: GPL-2+
+
 Files: debian/*
 Copyright: 2003-2004, Francesco Paolo Lovergine <frankie@debian.org>
            2015-2024, Johannes Schauer Marin Rodrigues <josch@debian.org>
