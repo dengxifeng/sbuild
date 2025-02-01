@@ -1,6 +1,7 @@
 sbuild (0.88.3) UNRELEASED; urgency=medium
 
-  * 
+  [ Samuel Thibault ]
+  * bin/sbuild-createchroot: Add --extra-suites parameter.
 
  -- Johannes Schauer Marin Rodrigues <josch@debian.org>  Thu, 16 Jan 2025 09:19:26 +0100
 

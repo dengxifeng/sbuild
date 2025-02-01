@@ -55,6 +55,9 @@ sub setup {
 	'EXCLUDE'				=> {
 	    DEFAULT => ''
 	},
+	'EXTRA_SUITES'				=> {
+	    DEFAULT => ''
+	},
 	'COMPONENTS'				=> {
 	    DEFAULT => 'main'
 	},
@@ -152,6 +155,9 @@ sub set_options {
 	},
 	"include=s" => sub {
 	    $self->set_conf('INCLUDE', $_[1]);
+	},
+	"extra-suites=s" => sub {
+	    $self->set_conf('EXTRA_SUITES', $_[1]);
 	},
 	"components=s" => sub {
 	    $self->set_conf('COMPONENTS', $_[1]);
@@ -353,6 +359,8 @@ push @args, "--foreign" if $conf->get('FOREIGN');
 push @args, "--keep-debootstrap-dir" if $conf->get('KEEP_DEBOOTSTRAP_DIR');
 push @args, "--include=" . $conf->get('INCLUDE') if $conf->get('INCLUDE');
 push @args, "--exclude=" . $conf->get('EXCLUDE') if $conf->get('EXCLUDE');
+push @args, "--extra-suites=" . $conf->get('EXTRA_SUITES')
+    if $conf->get('EXTRA_SUITES');
 push @args, "--components=" . $conf->get('COMPONENTS')
     if $conf->get('COMPONENTS');
 push @args, "--keyring=" . $conf->get('KEYRING') if $conf->get('KEYRING');
