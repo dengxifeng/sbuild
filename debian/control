@@ -19,6 +19,7 @@ Build-Depends-Indep: apt <!nocheck>,
                      libfilesys-df-perl,
                      libmime-lite-perl,
                      libyaml-tiny-perl,
+                     perltidy <!nocheck>,
                      python3-all,
                      shfmt <!nocheck>
 Standards-Version: 4.6.2

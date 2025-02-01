@@ -25,7 +25,9 @@ TESTS =				\
 	perl-syntax		\
 	sbuild-options-parsing.t	\
 	$(chroot_checks)	\
-	check-shfmt
+	check-shfmt		\
+	check-perltidy
+
 
 if SBUILD_CHROOT_CHECKS
 chroot_checks = 		\
@@ -49,4 +51,5 @@ EXTRA_DIST =			\
 	sbuild-checkpackages.in	\
 	sbuild.in		\
 	wanna-build		\
-	check-shfmt
+	check-shfmt		\
+	check-perltidy
