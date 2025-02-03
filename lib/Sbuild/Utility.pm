@@ -250,8 +250,7 @@ sub download {
 					  . "/s";
 				} elsif ($bytes_received / $duration >= 1024) {
 					$speed = sprintf("%.4g KB",
-						($bytes_received / $duration) / 1024.0)
-					  . "/s";
+						($bytes_received / $duration) / 1024.0) . "/s";
 				} else {
 					$speed = sprintf("%.4g B", ($bytes_received / $duration))
 					  . "/s";

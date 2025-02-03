@@ -692,7 +692,7 @@ sub do_build {
 			$self->log("sbuild now failed $main::sbuild_fails times in "
 				  . "a row; going to sleep\n");
 			send_mail($self->get_conf('ADMIN_MAIL'),
-				"Repeated mess with sbuild", <<EOF );
+				"Repeated mess with sbuild", <<EOF);
 The execution of sbuild now failed for $main::sbuild_fails times.
 These are the first $sbuild_output_line_count lines of the last failed sbuild call:
 @sbuild_output_buffer

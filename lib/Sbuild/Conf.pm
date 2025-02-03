@@ -291,7 +291,7 @@ sub setup ($) {
 			DEFAULT => '/tmp/tmp.sbuild.XXXXXXXXXX',
 			HELP    =>
 'Template used to create the temporary unpack directory for the unshare chroot mode.'
-			  # CLI_OPTIONS => ['--unshare-tmpdir-template']
+			# CLI_OPTIONS => ['--unshare-tmpdir-template']
 		},
 		'UNSHARE_BIND_MOUNTS' => {
 			TYPE    => 'ARRAY',
