@@ -62,34 +62,6 @@ sub setup ($) {
 		  if !$found;
 	};
 
-	my $validate_ssh = sub {
-		my $conf  = shift;
-		my $entry = shift;
-
-		# TODO: Provide self, config and entry contexts, which functions to
-		# get at needed data.  Provide generic configuration functions.
-		#
-		$validate_program->($conf, $conf->{'KEYS'}->{'SSH'});
-
-		my $ssh        = $conf->get('SSH');
-		my $sshuser    = $conf->get('WANNA_BUILD_SSH_USER');
-		my $sshhost    = $conf->get('WANNA_BUILD_SSH_HOST');
-		my @sshoptions = @{ $conf->get('WANNA_BUILD_SSH_OPTIONS') };
-		my $sshsocket  = $conf->get('WANNA_BUILD_SSH_SOCKET');
-
-		my @command = ();
-
-		if ($sshhost) {
-			push(@command, $ssh);
-			push(@command, '-l', $sshuser)   if $sshuser;
-			push(@command, '-S', $sshsocket) if $sshsocket;
-			push(@command, @sshoptions) if @sshoptions;
-			push(@command, $sshhost);
-		}
-
-		$conf->set('WANNA_BUILD_SSH_CMD', \@command);
-	};
-
 	our $HOME = $conf->get('HOME');
 	my $arch = $conf->get('ARCH');
 
@@ -99,13 +71,36 @@ sub setup ($) {
 			VARNAME => 'ssh',
 			GROUP   => 'Programs',
 			DEFAULT => 'ssh',
-			CHECK   => $validate_ssh,
+			CHECK   => $validate_program,
 			HELP    => 'Path to ssh binary'
 		},
 		'WANNA_BUILD_SSH_CMD' => {
-			TYPE  => 'ARRAY:STRING',
-			GROUP => '__INTERNAL',
-			HELP  =>
+			TYPE    => 'ARRAY:STRING',
+			GROUP   => '__INTERNAL',
+			DEFAULT => undef,
+			GET     => sub {
+				my $conf  = shift;
+				my $entry = shift;
+
+				my $ssh        = $conf->get('SSH');
+				my $sshuser    = $conf->get('WANNA_BUILD_SSH_USER');
+				my $sshhost    = $conf->get('WANNA_BUILD_SSH_HOST');
+				my @sshoptions = @{ $conf->get('WANNA_BUILD_SSH_OPTIONS') };
+				my $sshsocket  = $conf->get('WANNA_BUILD_SSH_SOCKET');
+
+				my @command = ();
+
+				if ($sshhost) {
+					push(@command, $ssh);
+					push(@command, '-l', $sshuser)   if $sshuser;
+					push(@command, '-S', $sshsocket) if $sshsocket;
+					push(@command, @sshoptions) if @sshoptions;
+					push(@command, $sshhost);
+				}
+
+				return \@command;
+			},
+			HELP =>
 'Command to run wanna-build (set automatically from the other wanna-build options)'
 		},
 		'WANNA_BUILD_SSH_USER' => {
@@ -113,7 +108,6 @@ sub setup ($) {
 			VARNAME => 'wanna_build_ssh_user',
 			GROUP   => 'wanna-build client',
 			DEFAULT => '',
-			CHECK   => $validate_ssh,
 			HELP    => 'Username for SSH connection'
 		},
 		'WANNA_BUILD_SSH_HOST' => {
@@ -121,7 +115,6 @@ sub setup ($) {
 			VARNAME => 'wanna_build_ssh_host',
 			GROUP   => 'wanna-build client',
 			DEFAULT => '',
-			CHECK   => $validate_ssh,
 			HELP    => 'Host for SSH connection'
 		},
 		'WANNA_BUILD_SSH_SOCKET' => {
@@ -129,7 +122,6 @@ sub setup ($) {
 			VARNAME => 'wanna_build_ssh_socket',
 			GROUP   => 'wanna-build client',
 			DEFAULT => '',
-			CHECK   => $validate_ssh,
 			HELP    => 'Socket for SSH connection'
 		},
 		'WANNA_BUILD_SSH_OPTIONS' => {
@@ -137,7 +129,6 @@ sub setup ($) {
 			VARNAME => 'wanna_build_ssh_options',
 			GROUP   => 'wanna-build client',
 			DEFAULT => [],
-			CHECK   => $validate_ssh,
 			HELP    => 'SSH options.  Note this is an array reference.'
 		},
 		'WANNA_BUILD_DB_NAME' => {
