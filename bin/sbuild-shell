@@ -24,7 +24,7 @@ use warnings;
 
 use Getopt::Long;
 use Sbuild qw(help_text version_text usage_error check_group_membership);
-use Sbuild::Utility qw(setup cleanup);
+use Sbuild::Utility     qw(setup cleanup);
 use Sbuild::ChrootSetup qw(shell);
 use Sbuild::Sysconfig;
 use Sbuild::Conf qw();
@@ -37,7 +37,6 @@ exit 1 if !defined($options);
 check_group_membership();
 
 usage_error("sbuild-shell", "Incorrect number of options") if (@ARGV != 1);
-
 
 my $session = setup('source', $ARGV[0], $conf) or die "Chroot setup failed";
 

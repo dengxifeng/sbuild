@@ -24,9 +24,9 @@ use warnings;
 
 use Getopt::Long;
 use Sbuild qw(help_text version_text usage_error check_group_membership);
-use Sbuild::Utility qw(setup cleanup shutdown);
+use Sbuild::Utility     qw(setup cleanup shutdown);
 use Sbuild::ChrootSetup qw(hold_packages list_packages);
-use Sbuild::Conf qw();
+use Sbuild::Conf        qw();
 use Sbuild::OptionsBase;
 
 my $conf = Sbuild::Conf::new();
@@ -39,12 +39,13 @@ usage_error("sbuild-hold", "Incorrect number of options") if (@ARGV < 2);
 
 my $chroot = Sbuild::Utility::get_dist($ARGV[0]);
 
-my $session = setup('source', $ARGV[0], $conf) or die "Chroot setup failed for $chroot chroot";
+my $session = setup('source', $ARGV[0], $conf)
+  or die "Chroot setup failed for $chroot chroot";
 
 print STDOUT "Holding packages in $chroot chroot:";
 shift @ARGV;
 foreach (@ARGV) {
-    print STDOUT " $_";
+	print STDOUT " $_";
 }
 print STDOUT ".\n\n";
 
