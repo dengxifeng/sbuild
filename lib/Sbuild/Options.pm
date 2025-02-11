@@ -53,6 +53,7 @@ sub set_options {
     my ($opt_run_autopkgtest, $opt_no_run_autopkgtest);
     my ($opt_enable_network, $opt_no_enable_network);
     my ($opt_make_binnmu, $opt_binnmu, $opt_binnmu_timestamp, $opt_binnmu_changelog, $opt_append_to_version);
+    my ($opt_artifacts_from_package, $opt_no_artifacts_from_package);
 
     $self->add_options("arch=s" => sub {
 			   if (defined $opt_arch && $opt_arch ne $_[1]) {
@@ -613,7 +614,29 @@ sub set_options {
 			},
 			"bd-uninstallable-explainer=s" => sub {
 			   $self->set_conf('BD_UNINSTALLABLE_EXPLAINER', $_[1]);
-			}
+			},
+		       "artifact-patterns=s" => sub {
+			   push(@{$self->get_conf('ARTIFACT_PATTERNS')},
+				split(' ', $_[1]));
+		       },
+		       "artifact-pattern=s" => sub {
+			   push(@{$self->get_conf('ARTIFACT_PATTERNS')},
+				$_[1]);
+		       },
+			"artifacts-from-package" => sub {
+			    if ($opt_no_artifacts_from_package) {
+				die "--artifacts-from-package cannot be used together with --no-artifacts-from-package";
+			    }
+			    $self->set_conf('ARTIFACTS_FROM_PACKAGE', 1);
+			    $opt_artifacts_from_package = 1;
+		       },
+		       "no-artifacts-from-package" => sub {
+			    if ($opt_artifacts_from_package) {
+				die "--no-artifacts-from-package cannot be used together with --artifacts-from-package";
+			    }
+			    $self->set_conf('ARTIFACTS_FROM_PACKAGE', 0);
+			    $opt_no_artifacts_from_package = 1;
+		       },
 	);
 }
 

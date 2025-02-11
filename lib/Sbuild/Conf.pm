@@ -1716,7 +1716,24 @@ $external_commands = {
 	    DEFAULT => 0,
 	    HELP => 'Try to remove all additional packages that are not strictly required for the build right after build dependencies were installed. This currently works best with the aspcud resolver. The apt resolver will not make as much effort to remove all unneeded packages and will keep all providers of a virtual package and all packages from any dependency alternative that happen to be installed. The aptitude and xapt resolver do not implement this feature yet. The removed packages are not yet added again after the build finished. This can have undesirable side effects like lintian not working (because there is no apt to install its dependencies) or bare chroots becoming totally unusable after apt was removed from them. Thus, this option should only be used with throw-away chroots like schroot provides them where the original state is automatically restored after each build.',
 	    CLI_OPTIONS => ['--purge-extra-packages']
-	}
+	},
+	'ARTIFACT_PATTERNS'				=> {
+	    TYPE => 'ARRAY:STRING',
+	    VARNAME => 'artifact_patterns',
+	    GROUP => 'Build options',
+	    DEFAULT => [],
+	    EXAMPLE => '$artifact_patterns = ["obj-*/meson-logs", "tests/*.log"];',
+	    HELP => 'Patterns used to collect additional artifacts from the build directory, with the same syntax as copyright-format 1.0 (the "*" and "?" wildcards are allowed, character classes in "[]" are not supported, and wildcards match "." and "/" as ordinary characters). Each option is a separate arrayref element.',
+	    CLI_OPTIONS => ['--artifact-pattern', '--artifact-patterns']
+	},
+	'ARTIFACTS_FROM_PACKAGE'			=> {
+	    TYPE => 'BOOL',
+	    VARNAME => 'artifacts_from_package',
+	    GROUP => 'Build options',
+	    DEFAULT => 1,
+	    HELP => 'If true, read the files debian/build-artifacts (intended to be written by the maintainer) and debian/extra-build-artifacts (intended to be generated automatically by tools), discard comments and whitespace, and treat the patterns that remain as though they had been specified in $artifact_patterns.',
+	    CLI_OPTIONS => ['--artifacts-from-package', '--no-artifacts-from-package']
+	},
     );
 
     $conf->set_allowed_keys(@sbuild_keys);

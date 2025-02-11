@@ -46,7 +46,7 @@ use MIME::Lite;
 use Term::ANSIColor;
 
 use Sbuild qw($devnull binNMU_version copy isin debug send_mail
-              dsc_files dsc_pkgver strftime_c);
+              dsc_files dsc_pkgver strftime_c shellescape);
 use Sbuild::Base;
 use Sbuild::ChrootInfoSchroot;
 use Sbuild::ChrootInfoUnshare;
@@ -411,6 +411,96 @@ sub run_chroot {
     if ($e) {
 	$e->rethrow();
     }
+}
+
+# Return distinct defined string values from list argument
+sub _sort_uniq {
+    my @ret;
+    my $last = undef;
+    foreach my $current (sort @_) {
+	if (defined $current and (! defined $last or $current ne $last)) {
+	    push @ret, $current;
+	    $last = $current;
+	}
+    }
+    return @ret;
+}
+
+sub collect_artifacts {
+    my $self=shift;
+
+    my $session = $self->get('Session');
+    return unless defined $session;
+    my $build_dir = $self->get('Build Dir');
+    return unless defined $build_dir;
+    my $dscdir = $self->get('DSC Dir');
+    return unless defined $dscdir;
+
+    my @patterns;
+    my $pipe;
+
+    if ($self->get_conf('ARTIFACTS_FROM_PACKAGE')) {
+	foreach my $filename (qw(build-artifacts extra-build-artifacts)) {
+	    if ($session->test_regular_file("$build_dir/$dscdir/debian/$filename")) {
+		my @lines;
+		$pipe = $session->get_read_file_handle("$build_dir/$dscdir/debian/$filename");
+		if ($pipe) {
+		    @lines = <$pipe>;
+		    foreach my $line (@lines) {
+			$line =~ s/^\s*//;
+			$line =~ s/\s*$//;
+			next if $line =~ /^#/;
+			next unless length $line;
+			push @patterns, $line;
+		    }
+		}
+		close $pipe;
+	    }
+	}
+    }
+
+    if ($self->get_conf('ARTIFACT_PATTERNS')) {
+	push @patterns, @{$self->get_conf('ARTIFACT_PATTERNS')};
+    }
+
+    my @find_paths = ();
+
+    foreach my $pattern (_sort_uniq(@patterns)) {
+	$self->log_info("Collecting artifacts matching $pattern\n");
+	# [] is special for find(1) but not here, so escape it
+	$pattern =~ s/\[/\\[/g;
+	push @find_paths, '-path ' . shellescape "./$pattern";
+    }
+
+    return unless @find_paths;
+
+    my $filename = $self->per_build_filename(
+	$self->get_conf('BUILD_DIR'),
+	suffix => '-artifacts.tar.gz',
+    );
+
+    my $outfile;
+    if (!open($outfile, '>', $filename)) {
+	$self->log_error("cannot open $filename\n");
+	return;
+    }
+
+    my $script = 'find . "(" ' . join(' -o ', @find_paths) .
+	' ")" -print0 | tar -zcf- --null --files-from=-';
+
+    $pipe = $session->pipe_command({
+	COMMAND => ['sh', '-c', $script],
+	DIR => "$build_dir/$dscdir",
+	USER => $self->get_conf('BUILD_USER'),
+	PIPE => 'in',
+    });
+
+    while ( (read ($pipe, my $buffer, 65536)) != 0 ) {
+	print $outfile $buffer;
+    }
+
+    close $outfile;
+    close $pipe;
 }
 
 # Create main chroot session and package resolver.  Creates a lock in
@@ -1020,6 +1110,8 @@ sub run_fetch_install_packages {
     $self->log_subsection_t("Cleanup", time);
     my $session = $self->get('Session');
     my $resolver = $self->get('Dependency Resolver');
+
+    $self->collect_artifacts();
 
     my $purge_build_directory =
 	($self->get_conf('PURGE_BUILD_DIRECTORY') eq 'always' ||
@@ -3342,17 +3434,15 @@ sub build_log_colour {
     }
 }
 
-sub open_build_log {
+# Build a name for a log file or similar in $dir, including the package
+# name, architecture and build date.
+sub per_build_filename {
     my $self = shift;
+    my $dir = shift;
+    my %named_options = @_;
 
     my $date = strftime_c "%FT%TZ", gmtime($self->get('Pkg Start Time'));
-
-    my $filter_prefix = '__SBUILD_FILTER_' . $$ . ':';
-    $self->set('FILTER_PREFIX', $filter_prefix);
-    my $colour_prefix = '__SBUILD_COLOUR_' . $$ . ':';
-    $self->set('COLOUR_PREFIX', $colour_prefix);
-
-    my $filename = $self->get_conf('LOG_DIR') . '/';
+    my $filename = "$dir/";
     # we might not know the pkgname_ver string if the user only specified a
     # package name without version
     if ($self->get('Package_SVersion')) {
@@ -3365,7 +3455,26 @@ sub open_build_log {
 	$filename .= $self->get('Package');
     }
     $filename .= '_' . $self->get('Host Arch') . "-$date";
-    $filename .= ".build" if $self->get_conf('SBUILD_MODE') ne 'buildd';
+
+    if (exists $named_options{suffix}) {
+	$filename .= $named_options{suffix};
+    }
+
+    return $filename;
+}
+
+sub open_build_log {
+    my $self = shift;
+
+    my $filter_prefix = '__SBUILD_FILTER_' . $$ . ':';
+    $self->set('FILTER_PREFIX', $filter_prefix);
+    my $colour_prefix = '__SBUILD_COLOUR_' . $$ . ':';
+    $self->set('COLOUR_PREFIX', $colour_prefix);
+
+    my $filename = $self->per_build_filename(
+	$self->get_conf('LOG_DIR'),
+	suffix => $self->get_conf('SBUILD_MODE') eq 'buildd' ? '' : '.build'
+    );
 
     open($saved_stdout, ">&STDOUT") or warn "Can't redirect stdout\n";
     open($saved_stderr, ">&STDERR") or warn "Can't redirect stderr\n";
