@@ -35,6 +35,9 @@ exit 1 if !defined($options);
 
 usage_error("sbuild-adduser", "Incorrect number of options") if (@ARGV < 1);
 
+print "Note that this tool is only useful for the schroot backend.\n";
+print "Debian buildds have switched to the unshare backend in 2024.\n";
+
 my $status = 0;
 
 foreach (@ARGV) {

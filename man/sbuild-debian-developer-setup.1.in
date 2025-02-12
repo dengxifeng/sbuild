@@ -25,6 +25,12 @@ sbuild\-debian\-developer\-setup \- set up sbuild so that packages for Debian un
 .RB [ \-\-arch=\fIarch\fP ]
 .SH DESCRIPTION
 
+Deprecated: Note that this uses the schroot backend which is no
+longer used on the Debian buildds. Please switch to the unshare
+backend. It does not need any prior setup nor regular cron jobs.
+Don't run newgrp sbuild for the unshare backend as it will break
+the unshare calls.
+
 \fBsbuild-debian-developer-setup\fR is a convenience script to set up an sbuild
 environment for Debian Developers.
 

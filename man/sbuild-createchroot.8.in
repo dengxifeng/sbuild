@@ -47,6 +47,10 @@ sbuild\-createchroot \- create sbuild chroot
 .B buildd\-create\-chroot
 .B USER SUITE TARGET-DIRECTORY [DEBIAN-MIRROR-URI]
 .SH DESCRIPTION
+
+Note that this tool is only useful for the schroot backend.
+Debian buildds have switched to the unshare backend in 2024.
+
 \fBsbuild\-createchroot\fR runs
 .BR debootstrap (1)
 to create a chroot suitable for building packages with sbuild.  Note that while
