@@ -1430,8 +1430,12 @@ sub fetch_source_files {
 		}
 
 		if (!defined $highestdsc) {
+			my $pkgname = $pkg;
+			if (defined $ver) {
+				$pkgname = "$pkg=$ver";
+			}
 			$self->log_error($self->get_conf('APT_CACHE')
-				  . " returned no information about $pkg source\n");
+				  . " returned no information about $pkgname source\n");
 			$self->log_error(
 				"Are there any deb-src lines in your /etc/apt/sources.list?\n"
 			);
