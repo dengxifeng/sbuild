@@ -1591,10 +1591,8 @@ $piuparts_root_args = [\'\', \'whatever\'];
 				if (!defined($retval)) {
 					if ($conf->get('CHROOT_MODE') eq 'unshare') {
 						$retval = [
-							'--apt-upgrade', '--',
-							'unshare',       '--release',
-							'%r',            '--arch',
-							'%a'
+							'--',     'unshare', '--release', '%r',
+							'--arch', '%a'
 						];
 					} else {
 						$retval = [];
