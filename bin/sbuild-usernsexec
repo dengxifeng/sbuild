@@ -411,6 +411,7 @@ if ($disable_network) {
 	# On systems with libnss-resolve installed there is no need for a
 	# /etc/resolv.conf. This works around this by adding 127.0.0.53
 	# (default for systemd-resolved) in that case.
+	unlink "$rootdir/etc/resolv.conf";
 	open my $handle, ">", "$rootdir/etc/resolv.conf"
 	  or die "opening /etc/resolv.conf failed: $!";
 	my $content = "nameserver 127.0.0.53\n";
