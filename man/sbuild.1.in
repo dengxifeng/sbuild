@@ -1388,46 +1388,41 @@ is \fB$HOME/logs\fR and the \f[CB].build\f[R] extension is omitted.
 The version is omitted if it is not known at the start of the build,
 for example when the package is specified as a package name without version
 and downloaded from the apt archive during build.
+
 .SH EXTERNAL COMMANDS
-Support to run external commands during an sbuild run is provided. A set of
-external commands can be run at various stages of a build. Providing commands to
-run is done through the appropriate options given on the command line and
-through the use of the configuration files. In the configuration file, the list
-of commands to run are placed in a hash of arrays of arrays of strings
-corresponding to the commands to run.
+External commands can be run at various stages of an sbuild run through
+hooks. Each hook can run multiple external commands, and commands can be
+provided on the command line as well as in the configuration file.
+
 .PP
-There are several sets of commands. All command are run inside the chroot as
-root except for the  \fIpre/post\-build\-\fP commands which are run as the user
-running sbuild outside of the chroot. To run an external command as another
-user than the root user, prefix your command with \fIrunuser \-u sbuild \-\-\fP.
+Most commands are run inside the chroot as root, but the
+\fIpre/post\-build\-\fP commands are run on the host as the user running
+sbuild. To run an external command as another user, prefix it with, for
+example, \fIrunuser \-u user \-\-\fP.
+
 .PP
-Here is a summary of the ordering, user, internal/external to chroot for each
-command hook
-.PP
-The following table shows each command hook in the context of the tasks sbuild
-performs. The column \fIroot\fP shows whether the command is run as root (yes)
-or not (no).  The column \fIchroot\fP shows whether the command is run inside
-our outside the chroot. The working directory inside the chroot is the one
-marked with \f[CB]<<BUILDDIR>>\fR inside the log. By default, this is a
-directory of the format \f[CB]/build/packagename\-XXXXXX/\f[R] where
-\f[CB]XXXXXX\fR is a random ascii string.  Otherwise, it is the directory set
-by \f[CB]\-\-build\-path\fR or by the \f[CB]BUILD_PATH\fR configuration option.
-The working directory outside of the chroot is $HOME. The remaining columns
-show the percent escapes that are defined in each command.  Percent escapes
-that are available in all commands (\fB%%\fR, \fB%a\fR, \fB%b\fR, \fB%s\fR) are
-omitted.  The value \fImaybe\fP in the column for the \fB%d\fR and \fB%p\fR
-escapes means that the value can not relied upon to be defined in these stages.
-More specifically, these escapes will not be defined at these points if the
-user specified a source package name without a version on the command line. In
-that case, the version will only become known after the source package has been
-retrieved in the "Fetch and unpack source package" stage.
+The following table describes each available hook, showing when it is run and
+the corresponding command line option. The column \fIroot\fP shows whether the
+command is run as root (yes) or not (no).  The column \fIchroot\fP shows
+whether the command is run inside the chroot (inside) or on the host
+(outside). The working directory for hooks run in the chroot is the
+\f[CB]BUILD_PATH\fR directory (usually \fB/build/reproducible-path\fR).  The
+working directory for hooks run outside of the chroot is \fB$HOME\fR. The
+remaining columns show some of the most useful percent escapes that are defined
+in each hook.  Percent escapes that are available in all hooks (\fB%%\fR,
+\fB%a\fR, \fB%b\fR, \fB%s\fR) are omitted.  The value \fImaybe\fP in the column
+for the \fB%d\fR and \fB%p\fR escapes means that the value is not always
+defined: these escapes will not be defined if the user specified a source
+package name without a version on the command line. In that case, the version
+will only become known after the source package has been retrieved in the
+"Fetch and unpack source package" stage.
 .PP
 .if t \{\
 .ft CW
 \}
 .TS
 l l l l l l.
-command/action	root	chroot	%c	%e	%d,%p
+stage/hook	root	chroot	%c	%e	%d,%p
 _
 Initialise chroot session
 \f[CB]\-\-pre\-build\-commands\fP	no	outside	no	yes	maybe
@@ -1455,11 +1450,11 @@ Close schroot session
 .in
 .ft P
 \}
+
 .PP
-The commands can be given in the configuration files. They can be given as
-strings or as a list of arguments. For example, to run "foo" and "bar" with
-arguments before a build starts, specifying the "foo" command as a list and
-"bar" as a string, one could do this:
+To define hooks in the configuration file you can use strings or as a list of
+arguments. For example, to run "foo" and "bar" with arguments before a build
+starts, you can use:
 .PP
 \f[CB]$external_commands = {\fP
 .br
@@ -1476,7 +1471,7 @@ arguments before a build starts, specifying the "foo" command as a list and
 Hash keys for commands to run at other stages have the same name as their
 corresponding command-line option name without the preceding '\-\-'.
 .PP
-Here's an example of how to do the same with the previous example, except using
+Here's an example of how to do the same as the previous example, using
 the \fI\-\-pre\-build\-commands\fP option.
 .PP
 \f[CB]$ sbuild \\\fP
@@ -1484,74 +1479,89 @@ the \fI\-\-pre\-build\-commands\fP option.
 \f[CB]      \-\-pre\-build\-commands='foo arg1 arg2' \\\fP
 .br
 \f[CB]      \-\-pre\-build\-commands='bar arg1 arg2 arg3'\fP
+
 .PP
-Note that all these commands are executed through the shell in "/bin/sh". If
-specifying the command as a list in the config file, very few shell facilities
-are supported: no redirection, no command concatenation with ; and so on. When
-passing a string (in the config file or on the commandline), the string is
-passed as-is to the shell. So all shell facilities are available, given that
-you escape everything properly, as you would in an interactive shell.
+Note that all these commands are run using "/bin/sh". If specifying the command
+as a list in the config file, very few shell facilities are supported: no
+redirection, no command concatenation with ; and so on. When passing a string
+(in the config file or on the commandline), the string is passed as-is to the
+shell. So all shell facilities are available, and you must escape everything
+properly, as you would in an interactive shell.
+
 .PP
-Besides running external commands, sbuild can also detect the use of certain
-percent escapes given as arguments. These are used to allow for a command to be
-supplied with a certain argument depending on the escape given.
-For example, it could be possible to have an external command be given the
-path to a .changes file.
+External commands are processed in the order they are given. The commands given
+in the configuration file are processed first, then any commands given through
+the command line options.
+
+
+.SH PERCENT ESCAPES FOR HOOKS
+Sbuild supports several percent escapes in hook commands. These can be used to
+supply useful arguments to the external command.  For example, to run an
+external command on the .changes you can use \fB%c\fR.
+
 .PP
-Here is a listing of keywords and a description of what it's converted to.
+The following escapes are supported.
+
 .TP
 \fB%%\fR
 Used to escape a '\fI%\fP'.
+
 .TP
 \fB%d\fR, \fB%SBUILD_DSC\fR
-These escapes are converted to the absolute path to a package's .dsc file.
+The absolute path (on the host) of the .dsc file being built.
+
 .TP
 \fB%c\fR, \fB%SBUILD_CHANGES\fR
-These escapes are converted to the absolute path to a package's source .changes
+The absolute path to a package's source .changes
 file. This is the .changes file generated by the dpkg\-buildpackage invocation
-and not the source-only .changes file that might've been produced additionally
-via \-\-source\-only\-changes. This variable is only set after the build is
+and not the source-only .changes file that might also have been produced via
+\-\-source\-only\-changes. This variable is only set after the build is
 finished, i.e in \f[CB]\-\-chroot\-cleanup\-commands\fP,
 \f[CB]\-\-post\-build\-commands\fP, and
 \f[CB]\-\-post\-build\-failed\-commands\fP.
+
 .TP
 \fB%a\fR, \fB%SBUILD_HOST_ARCH\fR
-These escapes are converted to the debian name of the architecture the build 
-is being built for (e.g amd64, armhf).
+
+The debian name of the architecture the package is being built for (e.g.,
+amd64, armhf).
+
 .TP
 \fB%e\fR, \fB%SBUILD_CHROOT_EXEC\fR
-These escapes are converted to a command which can be executed on a host and
-can be given arguments which will then be executed inside the chroot. Standard
-input and output of the process started inside the chroot are connected to the
-program executed on the host. Thus, this command can also be used to copy data
-into the chroot and out of the chroot. The working directory of the process
-started inside the chroot is the root directory of the chroot. The process is
-started as the root user.  This variable is not set if the external command is
-run inside the chroot.  Thus this escape is only available for
-\f[CB]\-\-pre\-build\-commands\fP,
-\f[CB]\-\-post\-build\-commands\fP, and
-\f[CB]\-\-post\-build\-failed\-commands\fP.
+These escapes are converted to a prefix command that runs the subsequnt command
+and arguments inside the chroot.  For example, "\fB%SBUILD_CHROOT_EXEC cat
+/etc/hostname\fR" will list the hostname of the chroot.  Standard input and
+output of the process started inside the chroot are connected to the program
+executed on the host. Thus, this command can also be used to copy data into the
+chroot and out of the chroot. The working directory of the process started
+inside the chroot is the root directory of the chroot. The process is started
+as the root user in the chroot. This escape is only available for
+\f[CB]\-\-pre\-build\-commands\fP, \f[CB]\-\-post\-build\-commands\fP, and
+\f[CB]\-\-post\-build\-failed\-commands\fP because other hooks already run
+everything inside the chroot.
+
 .TP
 \fB%b\fR, \fB%SBUILD_BUILD_DIR\fR
-These escapes are converted to the absolute path to the build directory inside
-the chroot.
+The absolute path of the build directory inside the chroot.
+
 .TP
 \fB%p\fR, \fB%SBUILD_PKGBUILD_DIR\fR
-These escapes are converted to the absolute path to the package build directory
-inside the chroot.
+The absolute path of the package build directory inside the chroot.
+
 .TP
 \fB%s\fR, \fB%SBUILD_SHELL\fR
-This is converted to a command to spawn an interactive "bash" shell
+This is converted to a command that spawn an interactive "bash" shell. This will
+either be running in the chroot or on the host, depending which hook it is run from.
+
 .TP
 \fB%SBUILD_BUILD_ARCH\fR
-This escape is converted to the Debian name of the architecture that the build
-is being run on (e.g amd64, armhf).
+The Debian name of the architecture that the build is being run on (e.g amd64, armhf).
 .PP
-Percent escapes are only substituted when an appropriate value is defined for
-them. At other times, it is left unchanged. In practice this means that there
-are only two escapes that are not available in all external commands: \fB%c\fR
-and \fB%e\fR. For example, a .changes file is only defined at the end of a
-build, so using \fI%c\fR will only be substituted for post\-build\-commands and post\-build\-failed\-commands.
+Percent escapes are only defined when an appropriate value is defined for
+them. At other times, they are  left unchanged. For example \fB%c\fR
+and \fB%e\fR are not always defined in every hook. For example, a .changes file is only defined at the end of a
+build, so using \fI%c\fR will only be available in post\-build\-commands and post\-build\-failed\-commands.
+
 .PP
 Here's an example of using an escape to run a program foo on a .changes file
 after a build is done.
@@ -1570,24 +1580,21 @@ The following example would copy a file from the host into the chroot:
 \f[CB]$ sbuild \-\-pre\-build\-commands \\\fP
 .br
 \f[CB]      'cat blub.txt | %SBUILD_CHROOT_EXEC sh \-c "cat > blub.txt"'\fP
-.PP
-One final note, external commands are processed in the order they are given.
-Also, the commands given in a configuration file are processed first, then the
-commands given through the command line options.
+
 .SH OPTION STRING PERCENT ESCAPES
-Besides for external command strings, percent escapes can also be used in
-custom options passed to piuparts, autopkgtest and the chosen autopkgtest\-virt server.
-This is for example useful for communicating the right chroot backend to
-piuparts or autopkgtest depending on the distribution or architecture the
-source package was built for.
+Sbuild also recognises some percent escapes in options passed to piuparts,
+autopkgtest and autopkgtest\-virt server.  This is useful for communicating the
+right chroot backend to piuparts or autopkgtest depending on the distribution
+or architecture the source package was built for.
 .PP
-Here is a listing of keywords and a description of what it's converted to.
+Here is a listing of these keywords and a description of what it's converted
+to.
 .TP
 \fB%%\fR
 Used to escape a '\fI%\fP'.
 .TP
 \fB%a\fR, \fB%SBUILD_HOST_ARCH\fR
-These escapes are converted to the debian name of the architecture the build 
+These escapes are converted to the debian name of the architecture the build
 is being built for (e.g amd64, armhf).
 .TP
 \fB%r\fR, \fB%SBUILD_DISTRIBUTION\fR
