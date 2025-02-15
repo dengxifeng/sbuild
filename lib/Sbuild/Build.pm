@@ -3703,30 +3703,54 @@ sub build_log_colour {
 	}
 }
 
-sub open_build_log {
+# Define, and return the full path of the log file (on the host), and
+# store its basename (to support %SBUILD_LOG_BASENAME).
+# The format of the basename is:
+#    %SRCPACKAGE[_VERSION]_%SBUILD_HOST_ARCH-STARTTIME[.build]
+# where:
+#    START_TIME is when the build started (YYYY-MM-DDTHH:MM:SS<TZ>)
+#    %SRCPACKAGE[_VERSION] is the source package being built: if this
+#     is not defined then this function returns undef.
+# The source VERSION is included if known (omitted if the user only
+# specified a package to download), and the '.build' extension is
+# omitted in buildd mode.
+sub log_file {
 	my $self = shift;
 
-	my $date = strftime_c "%FT%TZ", gmtime($self->get('Pkg Start Time'));
+	my $date     = strftime_c "%FT%TZ", gmtime($self->get('Pkg Start Time'));
+	my $filename = $self->get_conf('LOG_DIR') . '/';
+	my $basename = "";
+
+	# we might not know the pkgname_ver string if the user only specified a
+	# package name without version
+	if ($self->get('Package_SVersion')) {
+		$basename .= $self->get('Package_SVersion');
+	} else {
+		if (!defined $self->get('Package')) {
+			warn "W: source package name is not defined";
+			return undef;
+		}
+		$basename .= $self->get('Package');
+	}
+	$basename .= '_' . $self->get('Host Arch') . "-$date";
+	$basename .= ".build" if $self->get_conf('SBUILD_MODE') ne 'buildd';
+
+	$filename .= $basename;
+	return $filename;
+}
+
+sub open_build_log {
+	my $self = shift;
 
 	my $filter_prefix = '__SBUILD_FILTER_' . $$ . ':';
 	$self->set('FILTER_PREFIX', $filter_prefix);
 	my $colour_prefix = '__SBUILD_COLOUR_' . $$ . ':';
 	$self->set('COLOUR_PREFIX', $colour_prefix);
 
-	my $filename = $self->get_conf('LOG_DIR') . '/';
-	# we might not know the pkgname_ver string if the user only specified a
-	# package name without version
-	if ($self->get('Package_SVersion')) {
-		$filename .= $self->get('Package_SVersion');
-	} else {
-		if (!defined $self->get('Package')) {
-			warn "W: source package name is not defined";
-			return 0;
-		}
-		$filename .= $self->get('Package');
+	my $filename = $self->log_file();
+	if (!$filename) {
+		return 0;
 	}
-	$filename .= '_' . $self->get('Host Arch') . "-$date";
-	$filename .= ".build" if $self->get_conf('SBUILD_MODE') ne 'buildd';
 
 	open($saved_stdout, ">&STDOUT") or warn "Can't redirect stdout\n";
 	open($saved_stderr, ">&STDERR") or warn "Can't redirect stderr\n";
