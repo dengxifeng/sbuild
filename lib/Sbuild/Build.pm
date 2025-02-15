@@ -1866,6 +1866,7 @@ sub run_external_commands {
 	my $buildarch = $self->get('Build Arch');
 	my $build_dir = $self->get('Build Dir');
 	my $shell_cmd = "bash -i </dev/tty >/dev/tty 2>/dev/tty";
+	my $log_dir   = $self->get_conf('LOG_DIR');
 	my %percent   = (
 		"%"                 => "%",
 		"a"                 => $hostarch,
@@ -1875,6 +1876,7 @@ sub run_external_commands {
 		"SBUILD_BUILD_DIR"  => $build_dir,
 		"s"                 => $shell_cmd,
 		"SBUILD_SHELL"      => $shell_cmd,
+		"SBUILD_LOG_DIR"    => $log_dir,
 	);
 	if ($self->get('Changes File')) {
 		my $changes = $self->get('Changes File');
@@ -1891,6 +1893,17 @@ sub run_external_commands {
 		my $pkgbuild_dir = $build_dir . '/' . $self->get('DSC Dir');
 		$percent{p}                   = $pkgbuild_dir;
 		$percent{SBUILD_PKGBUILD_DIR} = $pkgbuild_dir;
+	}
+	my $log_basename = $self->get('Log File Basename');
+	if ($log_basename) {
+		$percent{SBUILD_LOG_BASENAME} = $log_basename;
+	}
+	my $log_path = $self->get('Log File');
+	if ($log_path) {
+		# nb, 'Log File' is (usually) set evn if --nolog is used. It
+		# is only unset when neither Package nor Package_SVersion were
+		# defined
+		$percent{SBUILD_LOG_PATH} = $log_path;
 	}
 	if ($chroot == 0) {
 		my $chroot_dir = $self->get('Session')->get('Location');
