@@ -1556,6 +1556,35 @@ either be running in the chroot or on the host, depending which hook it is run f
 .TP
 \fB%SBUILD_BUILD_ARCH\fR
 The Debian name of the architecture that the build is being run on (e.g amd64, armhf).
+
+.TP
+\fB%SRCPACKAGE\fR
+The name of the source package being built.
+
+.TP
+\fB%SRCPACKAGE_VERSION\fR
+The name and version of the source package being built, separated by an
+underscore. This may not be available if you ran sbuild passing just a source
+package name.
+
+.TP
+\fB%SBUILD_LOG_PATH\fR
+The absolute path to the sbuild log (on the host). This is defined even if
+\fB\-\-nolog\fR was used, so may reference a file that does not exist. This is
+equivalent to \fB%SBUILD_LOG_DIR\fR/\fB%SBUILD_LOG_BASENAME\fR.
+
+.TP
+\fB%SBUILD_LOG_DIR\fR
+The absolute path to the directory (on the host) holding the sbuild log file.
+
+.TP
+\fB%SBUILD_LOG_BASENAME\fR
+The filename of the sbuild log file. This is (usually) equivalent to
+\fB%SRCPACKAGE_VERSION_%SBUILD_HOST_ARCH-STARTTIME.build\fR where
+\fBSTARTTIME\fR is when the build started: %SRCPACKAGE is used if the version
+is not defined, and the .build suffix is omitted in buildd mode.
+
+
 .PP
 Percent escapes are only defined when an appropriate value is defined for
 them. At other times, they are  left unchanged. For example \fB%c\fR
