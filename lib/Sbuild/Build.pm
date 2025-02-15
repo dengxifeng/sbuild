@@ -3735,6 +3735,7 @@ sub log_file {
 	$basename .= '_' . $self->get('Host Arch') . "-$date";
 	$basename .= ".build" if $self->get_conf('SBUILD_MODE') ne 'buildd';
 
+	$self->set('Log File Basename', $basename);
 	$filename .= $basename;
 	return $filename;
 }
