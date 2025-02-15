@@ -1905,6 +1905,16 @@ sub run_external_commands {
 		# defined
 		$percent{SBUILD_LOG_PATH} = $log_path;
 	}
+	my $srcpackage = $self->get('Package');
+	if ($srcpackage) {
+		$percent{SRCPACKAGE} = $srcpackage;
+	}
+	my $srcpackage_ver = $self->get('Package_SVersion');
+	if ($srcpackage_ver) {
+		# not set if user only specified a package name
+		$percent{SRCPACKAGE_VERSION} = $srcpackage_ver;
+	}
+
 	if ($chroot == 0) {
 		my $chroot_dir = $self->get('Session')->get('Location');
 		$percent{r}                 = $chroot_dir;
