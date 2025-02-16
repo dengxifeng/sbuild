@@ -32,6 +32,7 @@ use Sbuild::ConfBase;
 use Sbuild::Sysconfig;
 use Dpkg::BuildInfo;
 use Sbuild::Utility qw(glob_to_regex natatime test_unshare);
+use Term::ANSIColor;
 
 BEGIN {
 	use Exporter ();
@@ -104,6 +105,34 @@ sub setup ($) {
 		push @signing_options, "-e" . $conf->get('UPLOADER_NAME')
 		  if defined $conf->get('UPLOADER_NAME');
 		$conf->set('SIGNING_OPTIONS', \@signing_options);
+	};
+
+	my $validate_colour_and_regexp = sub {
+		my $conf  = shift;
+		my $entry = shift;
+		my $key   = $entry->{'NAME'};
+		my $value = $conf->get($key);
+
+		die "Cannot set $key:  it must be set to "
+		  . " an array (of arrays of 2 strings)"
+		  if (ref($value) ne 'ARRAY');
+
+		foreach my $val (@{$value}) {
+			die "Cannot set $key: element '"
+			  . Data::Dumper->Dump(@$val)
+			  . "' is not an array (of 2 strings)"
+			  if (ref($val) ne 'ARRAY' || @$val != 2);
+
+			my ($colour, $regexp) = @$val;
+			eval { qr/$regexp/ };
+			die "Cannot set $key: $regexp is an invalid "
+			  . "regular expression: $@"
+			  if ($@);
+
+			die "Cannot set $key: colour $colour is invalid"
+			  . " (from [$colour, $regexp])"
+			  if (!Term::ANSIColor::colorvalid($colour));
+		}
 	};
 
 	our $HOME = $conf->get('HOME');
@@ -666,8 +695,149 @@ $unshare_mmdebstrap_extra_args = [
 			GROUP   => 'Logging options',
 			DEFAULT => 1,
 			HELP    =>
-'Add colour highlighting to interactive log messages (informational, warning and error messages).  Log files will not be coloured.'
+'Add colour highlighting to interactive log messages (using DEFAULT_LOG_COLOUR_REGEXPS and LOG_COLOUR_REGEXPS). Log files will not be coloured.'
 		},
+		'DEFAULT_LOG_COLOUR_REGEXPS' => {
+			TYPE    => 'ARRAY:ARRAY:STRING',
+			VARNAME => 'default_log_colour_regexps',
+			GROUP   => 'Logging options',
+			DEFAULT => [
+
+				## routine package-build messages
+				['bright_black', '^Command: dpkg-buildpackage '],
+				['bright_black', '^\s*dh( |_)[[:alnum:]]+'],
+				['bright_black', '^\s*dpkg-'],
+				['bright_black', '^\s*debian/rules '],
+
+				## errors and warnings
+				# we attempt to exclude false positives from:
+				# - things preceded/followed by '-', '=', '.',
+				#    eg options like '-warn', '--fail', '-Wno-error'
+				#    eg library names like 'libgpg-error-l10n'
+				#    eg filename like 'file.warning', 'error.o'
+				#    eg echoed variable assignments like RESULT=FAIL
+				# - things part of other words
+				#    eg '-Werror', 'fail2ban'
+				# - things followed by ./=,-
+				#    eg options like '-o fail=never'
+				# (these should precede other rules that might
+				# override other false positives)
+				[
+					'yellow',
+'(?<![.=-])\b(W(ARN(INGS?)?|arn(ings?)?)|warn(ings?)?|SKIP(PED)?)\b(?![.=-])'
+				],
+				[
+					'red',
+'(?<![.=-])\b(F(ail(ed|ures?)?|AIL(ED|URES?)?)|E(rrors?|RRORS?)|errors?|fail(ed|ures?)?)\b(?![.=-])'
+				],
+				['green', '(?<![.=-])\bPASS(ED)?\b(?![.=-])']
+				,    # uppercase to avoid 'argument passed to x'
+
+				# sbuild produces a v long line
+				['bright_black', '^(Merged|Filtered) Build-Depends:'],
+
+				## apt, download and routine installation messages
+				# (optional leading space because piuparts indents everything)
+				[
+					'bright_black',
+'^\s*(\(Reading database|Reading (database|package lists|state information)|Calculating upgrade|Building dependency tree|Solving dependencies)'
+				],
+				[
+					'bright_black',
+'^\s*(Selecting previously unselected package|Preparing to unpack|Unpacking|Setting up|Processing triggers for)'
+				],
+				[
+					'bright_black',
+					'^\s*(Get|Ign|Hit):[0-9]+ (copy:|file:|https?:/)/'
+				],
+				[
+					'bright_black',
+'^\s*After this operation, .+B of additional disk space will be used.$'
+				],
+				[
+					'bright_black',
+'^\s*[0-9]+ upgraded, [0-9]+ newly installed, [0-9]+ to remove and [0-9]+ not upgraded\.'
+				],
+				['bright_black', '^\s*Need to get .+B of archives\.$'],
+				['red',          '^\s*Err:'],    # apt failed download
+				['bright_black', '^\s*Fetched .+B in .+s \(.+/s\)$'],
+
+				## generic messages from the build itself
+				[
+					'bright_black',
+					'^make\[[0-9]+\]: (Enter|Leav)ing directory '
+				],
+				['bright_black', '^make\[[0-9]+\]: Nothing to be done for '],
+
+				## sbuild section titles
+				['blue', '^\+\-+\+$'],
+				['blue', '^\| .+\|$'],
+
+				## lintian status (produced by sbuild)
+				['blue',       '^Running lintian\.\.\.$'],
+				['green',      '^Lintian: successful'],
+				['bright_red', '^Lintian: failed'],
+				['red',        '^Lintian: failed - policy violation'],
+
+				## lintian tags
+				['red',            '^E: '],
+				['yellow',         '^W: '],
+				['bright_magenta', '^I: '],    # --display-info
+				['magenta',        '^P: '],
+				#['white',          '^X: '],    # --show-pedantic
+				['bright_black', '^O: '],      # --show-overrides
+				['bright_black', '^N:'],       # --info
+
+				## piuparts
+				[
+					'bright_black',
+					'^[0-9]+m[0-9]+\.[0-9]+s (DEBUG|INFO|DUMP): '
+				],
+				['blue', '^[0-9]+m[0-9]+\.[0-9]+s INFO: piuparts run ends\.$'],
+				['green',        '^[0-9]+m[0-9]+\.[0-9]+s INFO: PASS:'],
+				['bright_black', '^\s*install ok installed\t'],
+				['red',          '^Piuparts:'],
+				['green',        '^Piuparts: pass$'],
+
+				## autopkgtest
+				['bright_black', '^autopkgtest \[[0-9:]{8}\]: '],
+				['red',          '^autopkgtest \[[0-9:]{8}\]: ERROR'],
+				['blue',         '^autopkgtest \[[0-9:]{8}\]: test .+ \[-+$'],
+				['blue',         '^autopkgtest \[[0-9:]{8}\]: test .+ -+\]$'],
+				['blue',         '^autopkgtest \[[0-9:]{8}\]: .+ results'],
+				['blue',         '^autopkgtest \[[0-9:]{8}\]: @+ summary'],
+				['red',          '^Autopkgtest:'],
+				['yellow',       '^Autopkgtest: no tests$'],
+				['green',        '^Autopkgtest: pass$'],
+
+				## summary at the end of the log
+				['red',    '^Status:'],
+				['green',  '^Status: successful$'],
+				['yellow', '^Keeping session: '],
+
+				## comments (eg in dh files, test output, etc)
+				# - keep last to override other matches
+				['magenta', '^\#'],
+
+			],
+			CHECK => $validate_colour_and_regexp,
+			HELP  =>
+'List of 2-element arrays containing a colour and a regular expression: lines matching the expression are highlighted in that colour. This only applies to stdout, and only if LOG_COLOUR is true: the log file is never coloured. This variable holds the default rules, so you only need to modify it if you do not like the default: you can add new settings to LOG_COLOUR_REGEXPS',
+		},
+		'LOG_COLOUR_REGEXPS' => {
+			TYPE    => 'ARRAY:ARRAY:STRING',
+			VARNAME => 'log_colour_regexps',
+			GROUP   => 'Logging options',
+			DEFAULT => [],
+			CHECK   => $validate_colour_and_regexp,
+			HELP    =>
+"Additional colour settings. These are appended to DEFAULT_LOG_COLOUR_SETTINGS.",
+			EXAMPLE =>
+'$log_colour_regexps = [ [\'magenta\', \'^Package: [A-Za-a0-9-]+\'],
+[\'bright_black\', \'^checking (for|whether) .+ \.\.\. yes\'] ];
+',
+		},
+
 		'LOG_FILTER' => {
 			TYPE    => 'BOOL',
 			VARNAME => 'log_filter',
