@@ -1,8 +1,25 @@
-sbuild (0.88.4) UNRELEASED; urgency=medium
+sbuild (0.88.4) unstable; urgency=medium
 
+  [ Samuel Thibault ]
   * bin/buildd-vlog: Fix against perl 5.40.
 
- -- Samuel Thibault <sthibault@debian.org>  Tue, 11 Feb 2025 01:53:11 +0100
+  [ Richard Lewis ]
+  * .perltidyrc: Use tabs for consistency with .editorconfig
+  * Add test/check-perltidy to run perltidy on perl files
+  * run test/check-perltidy -w
+  * make lib/Sbuild/Sysconfig.pm.in perltidy
+  * make everything perltidy - additional changes from unstable version
+
+  [ Jochen Sprickerhof ]
+  * Obey $TMPDIR for unshare_tmpdir_template
+  * Use root for Rules-Requires-Root: binary-targets
+    (enable with $build_as_root_when_needed = 1)
+  * Error out when running sbuild-* in unshare mode (Closes: #1094239)
+  * AUTOPKGTEST_OPTIONS: no longer pass --apt-upgrade to unshare
+  * sbuild-usernsexec: unlink resolv.conf before creating it (Closes: #1071736)
+  * Use GET to set WANNA_BUILD_SSH_CMD value
+
+ -- Jochen Sprickerhof <jspricke@debian.org>  Thu, 20 Feb 2025 13:39:25 +0100
 
 sbuild (0.88.3) unstable; urgency=medium
 
