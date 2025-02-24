@@ -18,7 +18,6 @@
 #
 #######################################################################
 
-
 # Needed sudoers entries:
 #buildd  ALL=NOPASSWD: ALL
 #Defaults:buildd env_keep+="APT_CONFIG DEBIAN_FRONTEND"

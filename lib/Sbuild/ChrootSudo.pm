@@ -29,109 +29,118 @@ use Sbuild qw(shellescape);
 use Sbuild::Sysconfig;
 
 BEGIN {
-    use Exporter ();
-    use Sbuild::Chroot;
-    our (@ISA, @EXPORT);
+	use Exporter ();
+	use Sbuild::Chroot;
+	our (@ISA, @EXPORT);
 
-    @ISA = qw(Exporter Sbuild::Chroot);
+	@ISA = qw(Exporter Sbuild::Chroot);
 
-    @EXPORT = qw();
+	@EXPORT = qw();
 }
 
 sub new {
-    my $class = shift;
-    my $conf = shift;
-    my $chroot_id = shift;
+	my $class     = shift;
+	my $conf      = shift;
+	my $chroot_id = shift;
 
-    my $self = $class->SUPER::new($conf, $chroot_id);
-    bless($self, $class);
+	my $self = $class->SUPER::new($conf, $chroot_id);
+	bless($self, $class);
 
-    return $self;
+	return $self;
 }
 
 sub begin_session {
-    my $self = shift;
-    my $chroot = $self->get('Chroot ID');
+	my $self   = shift;
+	my $chroot = $self->get('Chroot ID');
 
-    return 0 if !defined $chroot;
+	return 0 if !defined $chroot;
 
-    my $info = $self->get('Chroots')->get_info($chroot);
+	my $info = $self->get('Chroots')->get_info($chroot);
 
-    print STDERR "Setting up chroot $chroot\n"
-	if $self->get_conf('DEBUG');
+	print STDERR "Setting up chroot $chroot\n"
+	  if $self->get_conf('DEBUG');
 
-    if (defined($info) &&
-	defined($info->{'Location'}) && -d $info->{'Location'}) {
-	$self->set('Priority', $info->{'Priority'});
-	$self->set('Location', $info->{'Location'});
-	$self->set('Session Purged', $info->{'Session Purged'});
-    } else {
-	die $self->get('Chroot ID') . " chroot does not exist\n";
-    }
+	if (   defined($info)
+		&& defined($info->{'Location'})
+		&& -d $info->{'Location'}) {
+		$self->set('Priority',       $info->{'Priority'});
+		$self->set('Location',       $info->{'Location'});
+		$self->set('Session Purged', $info->{'Session Purged'});
+	} else {
+		die $self->get('Chroot ID') . " chroot does not exist\n";
+	}
 
-    if ($self->get('Location') ne '/') {
-	return 0 if !$self->_setup_options();
-    }
+	if ($self->get('Location') ne '/') {
+		return 0 if !$self->_setup_options();
+	}
 
-    return 1;
+	return 1;
 }
 
 sub end_session {
-    my $self = shift;
+	my $self = shift;
 
-    # No-op for sudo.
+	# No-op for sudo.
 
-    return 1;
+	return 1;
 }
 
 sub get_command_internal {
-    my $self = shift;
-    my $options = shift;
+	my $self    = shift;
+	my $options = shift;
 
-    # Command to run. If I have a string, use it. Otherwise use the list-ref
-    my $command = $options->{'INTCOMMAND_STR'} // $options->{'INTCOMMAND'};
+	# Command to run. If I have a string, use it. Otherwise use the list-ref
+	my $command = $options->{'INTCOMMAND_STR'} // $options->{'INTCOMMAND'};
 
-    my $user = $options->{'USER'};          # User to run command under
-    my $dir;                                # Directory to use (optional)
-    $dir = $self->get('Defaults')->{'DIR'} if
-	(defined($self->get('Defaults')) &&
-	 defined($self->get('Defaults')->{'DIR'}));
-    $dir = $options->{'DIR'} if
-	defined($options->{'DIR'}) && $options->{'DIR'};
+	my $user = $options->{'USER'};    # User to run command under
+	my $dir;                          # Directory to use (optional)
+	$dir = $self->get('Defaults')->{'DIR'}
+	  if ( defined($self->get('Defaults'))
+		&& defined($self->get('Defaults')->{'DIR'}));
+	$dir = $options->{'DIR'}
+	  if defined($options->{'DIR'}) && $options->{'DIR'};
 
-    if (!defined $user || $user eq "") {
-	$user = $self->get_conf('USERNAME');
-    }
+	if (!defined $user || $user eq "") {
+		$user = $self->get_conf('USERNAME');
+	}
 
-    my @cmdline;
+	my @cmdline;
 
-    if (!defined($dir)) {
-	$dir = '/';
-    }
+	if (!defined($dir)) {
+		$dir = '/';
+	}
 
-    @cmdline = ($self->get_conf('SUDO'), '/usr/sbin/chroot', $self->get('Location'),
-		$self->get_conf('SU'), "$user", '-s');
+	@cmdline = (
+		$self->get_conf('SUDO'),
+		'/usr/sbin/chroot',
+		$self->get('Location'),
+		$self->get_conf('SU'),
+		"$user", '-s'
+	);
 
-    if( ref $command ) {
-        my $shellcommand;
-        foreach (@$command) {
-            my $tmp = $_;
-            if ($shellcommand) {
-                $shellcommand .= " " . shellescape $tmp;
-            } else {
-                $shellcommand = shellescape $tmp;
-            }
-        }
-        push(@cmdline, '/bin/sh', '-c', "cd " . (shellescape $dir) . " && $shellcommand");
-    } else {
-        push(@cmdline, '/bin/sh', '-c', "cd " . (shellescape $dir) . " && ( $command )");
-    }
+	if (ref $command) {
+		my $shellcommand;
+		foreach (@$command) {
+			my $tmp = $_;
+			if ($shellcommand) {
+				$shellcommand .= " " . shellescape $tmp;
+			} else {
+				$shellcommand = shellescape $tmp;
+			}
+		}
+		push(@cmdline,
+			'/bin/sh', '-c', "cd " . (shellescape $dir) . " && $shellcommand");
+	} else {
+		push(@cmdline,
+			'/bin/sh', '-c', "cd " . (shellescape $dir) . " && ( $command )");
+	}
 
-    $options->{'USER'} = $user;
-    $options->{'COMMAND'} = ref($command) ? $command : [split(/\s+/, $command)];
-    $options->{'EXPCOMMAND'} = \@cmdline;
-    $options->{'CHDIR'} = undef;
-    $options->{'DIR'} = $dir;
+	$options->{'USER'} = $user;
+	$options->{'COMMAND'}
+	  = ref($command) ? $command : [split(/\s+/, $command)];
+	$options->{'EXPCOMMAND'} = \@cmdline;
+	$options->{'CHDIR'}      = undef;
+	$options->{'DIR'}        = $dir;
 }
 
 1;

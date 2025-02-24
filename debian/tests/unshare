@@ -9,7 +9,7 @@
 set -exu
 
 if [ -z ${AUTOPKGTEST_TMP+x} ]; then
-	echo "AUTOPKGTEST_TMP is unset" >&2;
+	echo "AUTOPKGTEST_TMP is unset" >&2
 	exit 1
 fi
 
@@ -32,8 +32,8 @@ export GNUPGHOME="${AUTOPKGTEST_TMP}/gpghome"
 
 verify_orig() {
 	echo "verifying test-pkg_1.0.tar.xz" >&2
-cat << END | base64 -d | xz -cd > "${AUTOPKGTEST_TMP}/expected"
-/Td6WFoAAATm1rRGAgAhARYAAAB0L+Wj4Cf/BBZdADoZSs4dfiUjFYSOxzYxnd+/m6AlVEVOGf2j
+	cat << END | base64 -d | xz -cd > "${AUTOPKGTEST_TMP}/expected"
+/Td6WFoAAATm1rRGAgAhARwAAAAQz1jM4Cf/BCJdADoZSs4dfiUjFYSOxzYxnd+/m6AlVEVOGf2j
 nT6NK0F9XZ7LLydbY3I//WjMOM2RFpGUqZ8R8Q8lLmydB5SLN5ZQSPW3OJjHlzxVQmv2v3KUyPxo
 V5uvr2rp1j0gfmjB4O+m6SMxUWGmCOp3mrA13iUy99dt9OK9tRQagXItob106li/2LWmOsXR3/5M
 8m/JLF/6KIaYolPsvzut8mTFmik8s22eXjugZufC7CQwXJ7KVb8/LPYgLzHo8tKwkrieBonYFwD+
@@ -47,12 +47,12 @@ evjoP8WJ3fGJfj02LBCQF2Rzp7rOSWjjFfpTaepgIBfuU9BBJ6VecWgsidQ/kJSyL2+ZQ9EFTUET
 YU4/yQ7G+GDJFNij3h0vSuhc2zblAmUvfWNpzZUWORDZhJCIGQnczbbEhzuCILGsnq/8Rw48mMun
 jKxq2HbQrl50uPSnYu94sgaSq9ev3ZXA/ORE9wxzK74nBnurW8KGcUbZyLv0JdBF99d8QdCD50u/
 8JuSVlMB7RBQkH6azuMlObRnPmi1dnUKUwAK3HSSSlxyELIGRgj4dm6BHhtFdTsKDziaNUeE5Cna
-lj7rmf50f/N9LR6HX/+8vtEk7J+R4uLoSlAYi1UUHICfsGeItmOWneGZZ1mEsmhVIRw0YMg1qrgo
-Ngl1nOQuSoqplYrbmxdCw4oduvYB3OgXfcLOcUAc+1WDN5Dmqh6gwxKX8HOm0I38EwPVc9qD0hxR
-Y38ZubJeYl1QScQZndB7mlN5FBaMZTDJfuPbnwykozxXl76gPtZLO2CFcTnL2kvT/40ydjxwXGpA
-hGY9jQZg/RJY+A49vQTPzt87LF8IOdmecD4cNYHyLIOZ8rTlNVWMZ+M7JSu8UhWWGG9jrQ0IVIi9
-HHF+p/1uF4uIAuk/Y8D2ZKB+C3sTI/A47u58/zG6hpHuZbkUJ2qVEIqSBVZhSEuJoaAAAAAAwt/l
-WjS+6mMAAbIIgFAAAOm1wiWxxGf7AgAAAAAEWVo=
+lj7rmf50f/N9LR6HX/+8vtEk7J+R4uLoSlAYi1UUHICfsGeItmOWneGZZ1mEsmhVIRw8IlS17Za9
+weIGkrkKHYm22ZFaXWVcs+o0LIOjgnC5Ku8aQ3cEP3m/owWfpTnTelEw+J7NHqEz70rJVZ8NJUns
+VUeOyzNuZSmDZvMpWJeYZ8uOAqDZ0nUy1HEbZS3HNapbnrUAQQDqU/tPPd9/JkRiPBP0njfdNji9
+UFZAkgO2Z30T7P7oykXf2eNFRZzG76ncklkl+Vzs78q+DL88ET0D2Wo/ewO/w/xiTTKodbVAsW81
+RRSWSLFFaiOQXmfzmIaMNzBPO/f9SoRQbBrzg4X2EEGAefzMnk8TKA+0SlKgv+ya6fN2taUA6dpL
+ePIQMSAAAAAAAygPPa3qIk4AAb4IgFAAAJJ1AFKxxGf7AgAAAAAEWVo=
 END
 	xz -cd < "${AUTOPKGTEST_TMP}/test-pkg_1.0.tar.xz" > "${AUTOPKGTEST_TMP}/test-pkg_1.0.tar"
 	diffoscope "${AUTOPKGTEST_TMP}/expected" "${AUTOPKGTEST_TMP}/test-pkg_1.0.tar"
@@ -64,7 +64,7 @@ verify_deb() {
 	data_tar=$(ar t "${AUTOPKGTEST_TMP}/test-pkg_1.0_all.deb" | grep "^data\.tar\.")
 	case "$data_tar" in
 		data.tar.xz)
-cat << END | base64 -d > "${AUTOPKGTEST_TMP}/expected"
+			cat << END | base64 -d > "${AUTOPKGTEST_TMP}/expected"
 ITxhcmNoPgpkZWJpYW4tYmluYXJ5ICAgMTQ2NzMxMDUxMiAgMCAgICAgMCAgICAgMTAwNjQ0ICA0
 ICAgICAgICAgYAoyLjAKY29udHJvbC50YXIueHogIDE0NjczMTA1MTIgIDAgICAgIDAgICAgIDEw
 MDY0NCAgNDYwICAgICAgIGAK/Td6WFoAAATm1rRGBMCLA4BQIQEWAAAAAAAAABDCPtjgJ/8Bg10A
@@ -83,7 +83,7 @@ gwGAUAAAkAP057HEZ/sCAAAAAARZWg==
 END
 			;;
 		data.tar.zst)
-cat << END | base64 -d > "${AUTOPKGTEST_TMP}/expected"
+			cat << END | base64 -d > "${AUTOPKGTEST_TMP}/expected"
 ITxhcmNoPgpkZWJpYW4tYmluYXJ5ICAgMTQ2NzMxMDUxMiAgMCAgICAgMCAgICAgMTAwNjQ0ICA0
 ICAgICAgICAgYAoyLjAKY29udHJvbC50YXIuenN0IDE0NjczMTA1MTIgIDAgICAgIDAgICAgIDEw
 MDY0NCAgMzUwICAgICAgIGAKKLUv/WQAJ4UKAGaUPR8wr3OfaHLzW/rmP8HOkcTnBovOY5D8n9NV
@@ -216,7 +216,7 @@ binary-indep: build-indep
 	rm -rf debian/tmp
 	mkdir -p debian/tmp/DEBIAN
 	dpkg-gencontrol
-	dpkg-deb --build debian/tmp ..
+	dpkg-deb --root-owner-group --build debian/tmp ..
 
 binary-arch: build-arch
 
@@ -231,6 +231,7 @@ cat << END > "${AUTOPKGTEST_TMP}/test-pkg-1.0/debian/source/format"
 END
 
 mmdebstrap --mode=unshare --variant=apt \
+	--include=ca-certificates \
 	--architecture="$nativearch,$foreignarch" \
 	--debug \
 	--setup-hook='for f in /etc/apt/sources.list /etc/apt/sources.list.d/* /etc/apt/preferences.d/*;
@@ -245,7 +246,8 @@ env --chdir="${AUTOPKGTEST_TMP}/test-pkg-1.0/" dpkg-buildpackage --sign-keyfile=
 verify orig deb dsc bin_changes
 
 run_sbuild() {
-	workingdir=$1; shift
+	workingdir=$1
+	shift
 	env --chdir="${AUTOPKGTEST_TMP}/$workingdir/" sbuild \
 		--no-source-only-changes --nolog \
 		--bd-uninstallable-explainer=apt \
@@ -266,10 +268,10 @@ verify orig deb bin_changes commands_log
 
 # disable cross-builds until #1088971 is fixed in autopkgtest
 if false; then
-if [ "$nativearch" = amd64 ]; then
-  run_sbuild test-pkg-1.0 --build="$nativearch" --host="$foreignarch" --arch-all
-  verify orig deb foreign_bin_changes
-fi
+	if [ "$nativearch" = amd64 ]; then
+		run_sbuild test-pkg-1.0 --build="$nativearch" --host="$foreignarch" --arch-all
+		verify orig deb foreign_bin_changes
+	fi
 fi
 
 # Test running sbuild on the dsc
@@ -278,7 +280,7 @@ run_sbuild '' --source -d "$release" test-pkg_1.0.dsc
 verify orig deb dsc bin_changes commands_log
 
 env --chdir="${AUTOPKGTEST_TMP}/test-pkg-1.0/" dpkg-source --build .
-run_sbuild ''  -d "$release" test-pkg_1.0.dsc
+run_sbuild '' -d "$release" test-pkg_1.0.dsc
 verify orig deb bin_changes commands_log
 
 # Test symlinked .dsc (see https://bugs.debian.org/1012856)
@@ -288,14 +290,13 @@ ln -s test-pkg_1.0_symlink.txt "${AUTOPKGTEST_TMP}/test-pkg_1.0.dsc"
 run_sbuild '' -d "$release" test-pkg_1.0.dsc
 verify orig deb bin_changes commands_log
 
-
 gpgconf --kill all || :
 rm -r -- "${AUTOPKGTEST_TMP}/gpghome/" "${AUTOPKGTEST_TMP}/key.asc"
 rm "${AUTOPKGTEST_TMP}/test-pkg-1.0/debian/changelog" \
- "${AUTOPKGTEST_TMP}/test-pkg-1.0/debian/control" \
- "${AUTOPKGTEST_TMP}/test-pkg-1.0/debian/source/format" \
- "${AUTOPKGTEST_TMP}/test-pkg-1.0/debian/rules" \
- "${AUTOPKGTEST_TMP}/test-pkg-1.0/debian/copyright"
+	"${AUTOPKGTEST_TMP}/test-pkg-1.0/debian/control" \
+	"${AUTOPKGTEST_TMP}/test-pkg-1.0/debian/source/format" \
+	"${AUTOPKGTEST_TMP}/test-pkg-1.0/debian/rules" \
+	"${AUTOPKGTEST_TMP}/test-pkg-1.0/debian/copyright"
 rmdir "${AUTOPKGTEST_TMP}/test-pkg-1.0/debian/source" \
 	"${AUTOPKGTEST_TMP}/test-pkg-1.0/debian" \
 	"${AUTOPKGTEST_TMP}/test-pkg-1.0"

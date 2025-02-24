@@ -13,3 +13,4 @@
 --stack-opening-tokens
 --stack-closing-tokens
 --format-skipping
+--entab-leading-whitespace=4

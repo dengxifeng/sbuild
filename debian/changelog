@@ -1,9 +1,106 @@
-sbuild (0.88.1~bpo12+1) bookworm-backports; urgency=medium
+sbuild (0.88.4~bpo12+1) bookworm-backports; urgency=medium
 
   * Rebuild for bookworm-backports.
   * Revert use of mmdebstrap hook (file not in bookworm)
 
- -- Jochen Sprickerhof <jspricke@debian.org>  Sun, 29 Dec 2024 23:23:51 +0100
+ -- Jochen Sprickerhof <jspricke@debian.org>  Mon, 24 Feb 2025 07:39:19 +0100
+
+sbuild (0.88.4) unstable; urgency=medium
+
+  [ Samuel Thibault ]
+  * bin/buildd-vlog: Fix against perl 5.40.
+
+  [ Richard Lewis ]
+  * .perltidyrc: Use tabs for consistency with .editorconfig
+  * Add test/check-perltidy to run perltidy on perl files
+  * run test/check-perltidy -w
+  * make lib/Sbuild/Sysconfig.pm.in perltidy
+  * make everything perltidy - additional changes from unstable version
+
+  [ Jochen Sprickerhof ]
+  * Obey $TMPDIR for unshare_tmpdir_template
+  * Use root for Rules-Requires-Root: binary-targets
+    (enable with $build_as_root_when_needed = 1)
+  * Error out when running sbuild-* in unshare mode (Closes: #1094239)
+  * AUTOPKGTEST_OPTIONS: no longer pass --apt-upgrade to unshare
+  * sbuild-usernsexec: unlink resolv.conf before creating it (Closes: #1071736)
+  * Use GET to set WANNA_BUILD_SSH_CMD value
+
+ -- Jochen Sprickerhof <jspricke@debian.org>  Thu, 20 Feb 2025 13:39:25 +0100
+
+sbuild (0.88.3) unstable; urgency=medium
+
+  [ Samuel Thibault ]
+  * bin/sbuild-createchroot: Add --extra-suites parameter.
+
+  [ Johannes Schauer Marin Rodrigues ]
+  * lib/Buildd/ClientConf.pm: WANNA_BUILD_SSH_CMD is an array, not a string
+    (Closes: #1093536)
+  * Add a supplementary group for the build user
+  * Convert remaining bash scripts to POSIX shell
+
+  [ Jochen Sprickerhof ]
+  * Add missing build dependency on apt
+  * Don't pass --root-owner-group to old dpkg
+
+ -- Jochen Sprickerhof <jspricke@debian.org>  Sun, 02 Feb 2025 11:12:43 +0100
+
+sbuild (0.88.2) unstable; urgency=medium
+
+  [ Johannes Schauer Marin Rodrigues ]
+  * lib/Sbuild/Conf.pm:
+     - fix examples for ENVIRONMENT_FILTER (Closes: #1090336)
+     - do not ignore an empty DEB_BUILD_PROFILES environment variable
+     - Add CHROOT_ALIASES configuration option, allowing one to look up chroots
+       under a different name (Closes: #1089035)
+  * lib/Sbuild/ConfBase.pm:
+     - run check after setting all values
+     - preserve order of configuration options
+     - Set variables to their default values in ~/.config/sbuild/config.pl
+       (Closes: #1090358)
+  * lib/Sbuild/ChrootUnshare.pm:
+     - check if mmdebstrap is installed only when needed
+     - instead of passing the tarball path to the decompressor, let sbuild open
+       it and feed it to the decompressor program via standard input (Closes:
+       #1091169)
+  * debian/tests/unshare:
+     - install ca-certificates for https debci hosts. Thanks to Paul Gevers
+     - run dpkg-deb with --root-owner-group (Closes: #1092091)
+  * lib/Sbuild/Build.pm: fail if dpkg --print-foreign-architectures failed
+  * lib/Sbuild/ResolverBase.pm: build metapackage with dpkg-deb
+    --root-owner-group (Closes: #1092557)
+  * Use dpkg-buildtree to figure out if fakeroot is required
+  * die if exec fails because it cannot find the program
+
+  [ Simon McVittie ]
+  * man: Cross-reference the --build-dir option in BUILD ARTIFACTS
+  * man: Document how and where log files are saved
+
+  [ Guillem Jover ]
+  * lib/Sbuild/Conf.pm: Do not use deprecated Dpkg::Build::Info module
+
+  [ Chris Hofstaedtler ]
+  * Remove deborphan from Suggests:, package was removed
+  * sbuild-update: abort if chroot-mode=unshare (Closes: #1089105, #1091370)
+
+  [ Santiago Ruano Rincón ]
+  * Add Recommends on iproute2
+  * Fix mmdebstrap+unshare setup-hook when handling *-security suites
+
+  [ Jakub Wilk ]
+  * man: Remove stray quotation mark
+
+  [ Richard Lewis ]
+  * man/sbuild.1.in: remove stray quotation mark
+  * Document the need to retain package lists in the chroot if $apt_update is 0
+    (Closes: #1091170)
+
+  [ Jochen Sprickerhof ]
+  * unshare: Use $BUILD_USER as the default user
+  * unshare: Use 'sbuild' as the default user
+  * Use BUILD_USER for architecture and disk space check
+
+ -- Johannes Schauer Marin Rodrigues <josch@debian.org>  Thu, 16 Jan 2025 07:46:28 +0100
 
 sbuild (0.88.1) unstable; urgency=medium
 
