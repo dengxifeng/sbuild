@@ -1,3 +1,9 @@
+sbuild (0.88.4~bpo12+2) bookworm-backports; urgency=medium
+
+  * Disable check-perltidy
+
+ -- Jochen Sprickerhof <jspricke@debian.org>  Mon, 24 Feb 2025 10:15:07 +0100
+
 sbuild (0.88.4~bpo12+1) bookworm-backports; urgency=medium
 
   * Rebuild for bookworm-backports.
