@@ -2862,6 +2862,29 @@ sub build {
 			if ($? != 0) {
 				$dpkg_build_user = "root";
 			}
+		} else {
+			# temporary detect R³ manually until all affected
+			# packages have been rebuild with a new dpkg.
+			# This does not catch cases like dpkg-build-api (= 1)
+			# so the dpkg-buildtree version above is more generic
+			# but not always available.
+			my $F = $session->get_read_file_handle("$dscdir/debian/control");
+			if (!$F) {
+				$self->log_error(
+					"cannot get read file handle for $dscdir/debian/control\n"
+				);
+				Sbuild::Exception::Build->throw(
+					error =>
+					  "cannot get read file handle for $dscdir/debian/control",
+					failstage => "parse-control"
+				);
+			}
+			while (my $line = <$F>) {
+				if ($line =~ /^Rules-Requires-Root:\s*binary-targets/i) {
+					$dpkg_build_user = "root";
+				}
+			}
+			close $F;
 		}
 	}
 
