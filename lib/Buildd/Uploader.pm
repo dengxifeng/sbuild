@@ -212,7 +212,7 @@ sub do_dupload ($@) {
 	while (<PIPE>) {
 		$dup_log .= $_;
 		chomp;
-		if (/^\[ job \S+ from (\S+\.changes)$/) {
+		if (/^\[ Preparing job \S+ from (\S+\.changes)$/) {
 			$current_job = $1;
 		} elsif (/^warning: MD5sum mismatch for (\S+), skipping/i) {
 			my $f = $1;
@@ -221,7 +221,7 @@ sub do_dupload ($@) {
 			push(@failed, $current_job);
 		} elsif (/^\[ Uploading job (\S+)$/) {
 			$current_job = "$1.changes";
-		} elsif (/dupload fatal error: Can't upload (\S+)/i
+		} elsif (/dupload: error: Cannot upload (\S+)/i
 			|| /^\s(\S+).*scp: (.*)$/) {
 			my ($f, $e) = ($1, $2);
 			push(@log, "dupload error: upload error for $f\n");
