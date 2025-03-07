@@ -3,7 +3,7 @@ sbuild (0.87.1) unstable; urgency=medium
     Default build path is /build/reproducible-path and switch off log
     filtering. To restore the previous behaviour, use:
 
-        $build_path = undef;
+        $build_path = '';
         $log_filter = 1;
 
     Changing the default build path aligns default sbuild behaviour with sbuild
