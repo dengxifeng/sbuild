@@ -2480,13 +2480,24 @@ sub build {
 	}
 
 	{
-		$session->run_command({
-			COMMAND  => ['dpkg-buildtree', 'is-rootless'],
-			USER     => 'root',
-			PRIORITY => 0,
-			DIR      => $dscdir
-		});
-		if ($? != 0) {
+		my $install_fakeroot = 0;
+		# is-rootless was added in 1.22.12
+		my $dpkg_version_ok = Dpkg::Version->new("1.22.12");
+		if ($self->get('Dpkg Version') >= $dpkg_version_ok) {
+			$session->run_command({
+				COMMAND  => ['dpkg-buildtree', 'is-rootless'],
+				USER     => 'root',
+				PRIORITY => 0,
+				DIR      => $dscdir
+			});
+			if ($? != 0) {
+				$install_fakeroot = 1;
+			}
+		} else {
+			$install_fakeroot = 1;
+		}
+
+		if ($install_fakeroot) {
 			$self->log_subsubsection("Install fakeroot");
 			$resolver->add_dependencies('FAKEROOT', 'fakeroot:native');
 			if (!$resolver->install_deps('fakeroot', 'FAKEROOT')) {
