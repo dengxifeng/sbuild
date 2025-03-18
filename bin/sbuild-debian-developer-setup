@@ -28,7 +28,8 @@ use Sbuild qw(help_text);
 
 my $dist  = "debian";
 my $suite = "unstable";
-chomp(my $arch = `dpkg --print-architecture`);
+chomp(my $host_arch = `dpkg --print-architecture`);
+my $arch = $host_arch;
 
 my @options = (
 	'distribution=s' => \$dist,
@@ -50,17 +51,18 @@ sub chroot_exists {
 }
 
 if (!chroot_exists()) {
-	my @aliases = ();
-	if ($suite eq "unstable" || $suite eq "sid") {
-		@aliases = ("--alias=UNRELEASED", "--alias=UNRELEASED-$arch-sbuild");
-		if ($suite eq "unstable") {
-			push @aliases, "--alias=sid";
-		}
-		if ($suite eq "sid") {
-			push @aliases, "--alias=unstable";
+	my @aliases     = ();
+	my $is_unstable = $suite eq "unstable" || $suite eq "sid";
+	my $othersuite  = $suite eq "unstable" ? "sid" : "unstable";
+	if ($is_unstable) {
+		push @aliases, "--alias=$othersuite-$arch-sbuild";
+		push @aliases, "--alias=UNRELEASED-$arch-sbuild";
+		if ($arch eq $host_arch) {
+			push @aliases, "--alias=UNRELEASED";
+			push @aliases, "--alias=$othersuite";
 		}
 	}
-	system(
+	my @cmd = (
 		"sbuild-createchroot",
 		"--command-prefix=eatmydata",
 		"--include=eatmydata",
@@ -69,7 +71,9 @@ if (!chroot_exists()) {
 		"$suite",
 		"/srv/chroot/$suite-$arch-sbuild",
 		"http://localhost:3142/deb.debian.org/debian"
-	  ) == 0
+	);
+	say "Running:\n    \$ @cmd";
+        system(@cmd) == 0
 	  or die "sbuild-createchroot failed: $!";
 } else {
 	say "chroot $suite-$arch-sbuild already exists";
