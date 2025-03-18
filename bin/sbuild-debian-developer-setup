@@ -65,6 +65,7 @@ if (!chroot_exists()) {
 		"--command-prefix=eatmydata",
 		"--include=eatmydata",
 		@aliases,
+		"--arch=$arch",
 		"$suite",
 		"/srv/chroot/$suite-$arch-sbuild",
 		"http://localhost:3142/deb.debian.org/debian"
