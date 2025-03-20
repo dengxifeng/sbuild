@@ -1022,10 +1022,10 @@ order of priority and are prefixed with a polarity (+ to maximize and - to
 minimize).  The default criteria is \fB\-removed,\-changed,\-new\fP which first
 minimizes the number of removed packages, then the number of changed packages
 (up or downgrades) and then the number of new packages. A common task is to
-minimize the number of packages from experimental.  To do this you can add a
-criteria like \fB\-count(solution,APT\-Release:=/a=experimental/)\fP to the
-default criteria.  This will then minimize the number of packages in the
-solution which contain the string \fIa=experimental\fP in the \fIAPT\-Release\fP
+minimize the number of packages installed from experimental.  To do this you can
+add a criteria like \fB\-count(changed,APT\-Release:=/a=experimental/)\fP to the
+default criteria.  This will then minimize the number of changed packages
+which contain the string \fIa=experimental\fP in the \fIAPT\-Release\fP
 field of the EDSP output created by apt. For more help on how to write
 optimization criteria, see the
 .BR apt\-cudf (1)
