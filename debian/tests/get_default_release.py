@@ -28,9 +28,11 @@ for pkgfile, _ in d.get_candidate_ver(c["base-files"]).file_list:
         print("index is not trusted -- skipping", file=sys.stderr)
         continue
     archive = pkgfile.archive
-    if archive not in ["stable", "testing", "unstable"]:
+    if archive not in ["stable", "testing", "unstable", "proposed-updates"]:
         print("index archive %s is %s -- skipping" % (index, archive), file=sys.stderr)
         continue
+    if archive == "proposed-updates":
+        archive = "stable"
     prio = d.policy.get_priority(pkgfile)
     if prio > highest_prio:
         highest_prio = prio
