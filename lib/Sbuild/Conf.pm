@@ -948,9 +948,18 @@ $unshare_mmdebstrap_extra_args = [
 			TYPE    => 'HASH:STRING',
 			VARNAME => 'chroot_aliases',
 			GROUP   => 'Chroot options',
+			# This list should not contain entries that might be valid
+			# chroot names as otherwise a user of the schroot backend
+			# will no longer be able to use chroots named that way as their
+			# names would get mapped to different ones unless they change
+			# the default mapping in their ~/.config/sbuild/config.pl
+			# Only 1.3% of packages in the archive use 'sid' in d/changelog
+			# anyways. Users of the unshare backend can either
+			#  - live with sbuild managing a separate 'sid' chroot
+			#  - change this mapping in their ~/.config/sbuild/config.pl
+			#  - put a symlink into ~/.cache/sbuild
 			DEFAULT => {
 				"UNRELEASED" => "unstable",
-				"sid"        => "unstable",
 				"rc-buggy"   => "experimental"
 			},
 			HELP =>
