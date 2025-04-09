@@ -434,6 +434,28 @@ sub begin_session {
 		return 0;
 	}
 
+	if (
+		0 != system "/usr/libexec/sbuild-usernsexec",
+		(map { join ":", @{$_} } @idmap),
+		'--', 'touch', $rootdir
+	) {
+		print STDERR "E: unable to access $rootdir\n";
+		my $acc;
+		for my $comp (split '/', $rootdir) {
+			$acc .= "$comp/";
+			if (
+				0 != system "/usr/libexec/sbuild-usernsexec",
+				(map { join ":", @{$_} } @idmap),
+				'--', 'test', '-x', $acc
+			) {
+				print STDERR
+				  "W: first inaccessible directory along path: $acc\n";
+				last;
+			}
+		}
+		return 0;
+	}
+
 	if ($self->get_conf('UNSHARE_MMDEBSTRAP_AUTO_CREATE')) {
 		my $found = 0;
 		if ($self->get_conf('MMDEBSTRAP') =~ /\//
