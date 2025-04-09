@@ -188,24 +188,33 @@ in that order of preference.  The chroot must be installed and configured
 appropriately to build as that architecture, e.g. using
 \fIpersonality=linux32\fP to build i386 packages on an amd64 system.  Note that
 this option is equivalent to "\-\-host=architecture \-\-build=architecture".
+If you specify an architecture that your CPU cannot execute, make sure that
+you have qemu-user with binfmt support installed to emulate the foreign
+architecture. Since build and host architecture are equivalent, this option
+will result in a native compilation, even if the native compilation is being
+emulated transparently using qemu.
 This command line option sets the \fBHOST_ARCH\fP and \fBBUILD_ARCH\fP configuration variables. See
 .BR sbuild.conf (5)
 for more information.
 .TP
 .BR "\-\-host=\fIarchitecture\fP"
-Build using the host architecture specified.  If $host and $build don't match, a
+Build using the host architecture specified. Defaults to the native architeture.
+The host architecture is the architecture that sbuild will build packages for.
+If the specified architecture is different from the build architecture, then
+a cross-build is being performed.
+If $host and $build don't match, a
 chroot named \fI$distribution\-$build\-$host\-sbuild\fP or \fI$distribution\-$build\-$host\fP
 is searched for, falling back to \fI$distribution\-$build\-sbuild\fP or
-\fI$distribution\-$build\fP, in that order of preference.  This option is only
-useful for cross-building when used together with \-\-build.
+\fI$distribution\-$build\fP, in that order of preference.
 This command line option sets the \fBHOST_ARCH\fP configuration variable. See
 .BR sbuild.conf (5)
 for more information.
 .TP
 .BR "\-\-build=\fIarchitecture\fP"
-Build using the build architecture specified.  This option is only useful for
-cross-building when used together with \-\-host.  If \-\-build is not specified,
-the default system architecture is assumed.
+Build using the build architecture specified. Defaults to the native architecture.
+The build architecture is the architecture of the chroot that the package will
+be built in. If you want to perform a native build, set the host architecture
+to the same value or use the --arch option.
 This command line option sets the \fBBUILD_ARCH\fP configuration variable. See
 .BR sbuild.conf (5)
 for more information.
