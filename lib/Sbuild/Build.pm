@@ -666,7 +666,18 @@ END
 		$chroot_defaults->{'STREAMERR'}       = $self->get('Log Stream');
 		$chroot_defaults->{'ENV'}->{'LC_ALL'} = 'C.UTF-8';
 		$chroot_defaults->{'ENV'}->{'SHELL'}  = '/bin/sh';
-		$chroot_defaults->{'ENV'}->{'HOME'}   = '/sbuild-nonexistent';
+		# Setting $HOME to /sbuild-nonexistent attempts to prevent commands
+		# that get run on the system (not in the chroot) via run_command()
+		# from making changes to the user's home directory. This can be
+		# problematic for chroot backends which rely on access to the user's
+		# $HOME like the autopkgtest podman backend. The workaround in that
+		# case is to set XDG_CACHE_HOME, XDG_CONFIG_HOME and XDG_DATA_HOME to
+		# their appropriate values and add them to the $environment_filter.
+		# We do not just plainly disable the environment filter because
+		# autopkgtest has its own environment filter and does not start with
+		# a blank slate but might pass some variables on to the testbed, see
+		# run_test() in lib/adt_testbed.py.
+		$chroot_defaults->{'ENV'}->{'HOME'} = '/sbuild-nonexistent';
 		$chroot_defaults->{'ENV_FILTER'}
 		  = $self->get_conf('ENVIRONMENT_FILTER');
 

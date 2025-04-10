@@ -1162,6 +1162,10 @@ autopkgtest\-virt\-schroot chroot mode for a package build:
 .nh
 .B \-\-chroot\-mode=autopkgtest \-\-autopkgtest\-virt\-server=schroot \-\-autopkgtest\-virt\-server\-opt=unstable\-amd64\-sbuild
 .hy
+Some autopkgtest backends require access to the user's $HOME but sbuild unsets
+that environment variable for the commands it runs. You can work around this
+by adding the appropriate $XDG_*_HOME to $environment_filter and setting them
+to their respective values in the environment that you start sbuild with.
 This command line option sets the \fBAUTOPKGTEST_VIRT_SERVER\fP configuration variable. See
 .BR sbuild.conf (5)
 for more information.
