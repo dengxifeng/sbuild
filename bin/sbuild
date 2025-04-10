@@ -269,6 +269,9 @@ sub create_source_package ($) {
 	push @dpkg_source_before, @{ $conf->get('DPKG_SOURCE_OPTIONS') }
 	  if ($conf->get('DPKG_SOURCE_OPTIONS'));
 	push @dpkg_source_before, '.';
+	if ($conf->get('DEBUG')) {
+		print STDERR ("D: running " . (join " ", @dpkg_source_before) . "\n");
+	}
 	system(@dpkg_source_before);
 
 	if ($?) {
@@ -290,6 +293,9 @@ sub create_source_package ($) {
 	push @dpkg_source_command, @{ $conf->get('DPKG_SOURCE_OPTIONS') }
 	  if ($conf->get('DPKG_SOURCE_OPTIONS'));
 	push @dpkg_source_command, '.';
+	if ($conf->get('DEBUG')) {
+		print STDERR ("D: running " . (join " ", @dpkg_source_command) . "\n");
+	}
 	system(@dpkg_source_command);
 	if ($?) {
 		Sbuild::Exception::Build->throw(
@@ -301,6 +307,9 @@ sub create_source_package ($) {
 	push @dpkg_source_after, @{ $conf->get('DPKG_SOURCE_OPTIONS') }
 	  if ($conf->get('DPKG_SOURCE_OPTIONS'));
 	push @dpkg_source_after, '.';
+	if ($conf->get('DEBUG')) {
+		print STDERR ("D: running " . (join " ", @dpkg_source_after) . "\n");
+	}
 	system(@dpkg_source_after);
 	if ($?) {
 		Sbuild::Exception::Build->throw(
