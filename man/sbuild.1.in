@@ -108,7 +108,7 @@ sbuild \- build debian packages from source
 .RB [ \-\-extra\-repository\-key=\fIfile.asc\fP ]
 .RB [ \-\-build\-path=\fIstring\fP ]
 .RB [ \-\-dsc\-dir=\fIstring\fP ]
-.RB [ \-\-autopkgtest\-virt\-server=\fIschroot|lxc|chroot|qemu|ssh\fP ]
+.RB [ \-\-autopkgtest\-virt\-server=\fIschroot|lxc|chroot|qemu|ssh|lxd|podman|docker|incus|unshare\fP ]
 .RB [ \-\-autopkgtest\-virt\-server\-opt=\fIstring\fP ]
 .RB [ \-\-autopkgtest\-virt\-server\-opts=\fIoptions\fP ]
 .RB [ \-\-purge\-extra\-packages\fP ]
@@ -1155,7 +1155,7 @@ This is useful to specify a static path for different versions for example for c
 This command line option sets the \fBDSC_DIR\fP configuration variable. See
 .BR sbuild.conf (5) for more information.
 .TP
-.BR \-\-autopkgtest\-virt\-server=\fIschroot|lxc|chroot|qemu|ssh\fP
+.BR \-\-autopkgtest\-virt\-server=\fIschroot|lxc|chroot|qemu|ssh|lxd|podman|docker|incus|unshare\fP
 The autopkgtest virtualization server. Can be specified with or without the autopkgtest\-virt\-
 prefix.  For instance, the following set of command line options will use the
 autopkgtest\-virt\-schroot chroot mode for a package build:
@@ -1261,7 +1261,7 @@ environment. Provisioning and managing these chroot environments is not done by
 sbuild itself but by multiple backends. The default backend (or chroot mode) is
 schroot which is an suid binary that allows regular users to enter a chroot
 environment. But sbuild also allows one to build packages in a qemu virtual
-machine, lxc, lxd or on a remote host reached by ssh using the autopkgtest
+machine, lxc, lxd, docker, podman or on a remote host reached by ssh using the autopkgtest
 backend. The backend can be chosen using the \f[CB]\-\-chroot\-mode\fP command
 line argument or the \fI$chroot_mode\fP configuration parameter.
 .TP
@@ -1293,8 +1293,8 @@ schroot chroot mode and can be overridden using the \-c or \-\-chroot options.
 .TP
 .BR autopkgtest
 This is an experimental chroot mode that allows one to build packages in any
-chroot supported by autopkgtest. This allows one to build packages in lxc or
-lxd containers, a qemu virtual machine or on a remote host via ssh. Which
+chroot supported by autopkgtest. This allows one to build packages in lxc,
+lxd, docker or podman containers, a qemu virtual machine or on a remote host via ssh. Which
 autopkgtest server to use is determined via the
 \f[CB]\-\-autopkgtest\-virt\-server\fP option. Since autopkgtest (in contrast to
 schroot) does not maintain a registry of available containers or (virtual)
