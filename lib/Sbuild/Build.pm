@@ -118,6 +118,7 @@ sub new {
 	$self->set('Dpkg Version',          undef);
 
 	# DSC, package and version information:
+	$self->set('DSC Orig', $dsc);
 	$self->set_dsc($dsc);
 
 	# If the job name contains an underscore then it is either the filename of
@@ -2131,11 +2132,13 @@ sub run_autopkgtest {
 	# be part of the .changes file and thus, the .dsc has to be passed to
 	# autopkgtest in addition to the .changes file.
 	if (!$self->get_conf('BUILD_SOURCE')) {
-		my $dsc = $self->get('DSC');
-		# If the source package was downloaded by sbuild, then the .dsc
-		# and the files it references have to be made available to the
-		# host
-		if (!-f $dsc || !-r $dsc) {
+		my $dsc;
+		if ($self->get('DSC Orig') =~ m/\.dsc$/) {
+			# sbuild got passed a dsc file from the outside
+			$dsc = Cwd::abs_path($self->get('DSC'));
+		} else {
+			# sbuild got passed a source package name and downloaded that
+			# itself, so it must be made available to the host
 			my $build_dir = $self->get('Build Dir');
 			$tmpdir = mkdtemp("/tmp/tmp.sbuild.XXXXXXXXXX");
 			if (!$session->copy_from_chroot("$build_dir/$dsc", "$tmpdir/$dsc"))
