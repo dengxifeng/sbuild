@@ -1999,9 +1999,9 @@ sub run_lintian {
 	if ($?) {
 		my $status = $? >> 8;
 		my $why    = "unknown reason";
-		$self->set('Lintian Reason', 'fail') if ($status == 1);
-		$why = "runtime error"               if ($status == 2);
-		$why = "policy violation"            if ($status == 1);
+		$self->set('Lintian Reason', 'fail') if ($status == 2);
+		$why = "runtime error"               if ($status == 1);
+		$why = "policy violation"            if ($status == 2);
 		$why = "received signal " . $? & 127 if ($? & 127);
 		$self->log_error("Lintian run failed ($why)\n");
 
