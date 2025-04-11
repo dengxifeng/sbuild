@@ -369,8 +369,13 @@ if (!defined ioctl(STDIN, $TIOCSCTTY, 0)) {
 }
 
 my $rootdir = shift @ARGV;
-my $user    = shift @ARGV;
-my $dir     = shift @ARGV;
+
+# make sure that our new mount namespace has an entry for / in /proc/mounts
+0 == system('mount', '-o', 'rbind', $rootdir, $rootdir)
+  or die "mount failed: $!";
+
+my $user = shift @ARGV;
+my $dir  = shift @ARGV;
 while (scalar @ARGV > 0) {
 	if ($ARGV[0] eq "--") {
 		shift @ARGV;
