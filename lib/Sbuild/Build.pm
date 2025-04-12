@@ -2658,24 +2658,32 @@ sub build {
 			);
 		}
 		if (defined $self->get_conf('BIN_NMU_CHANGELOG')) {
+			# Use the changelog entry supplied via --binNMU-changelog
 			my $clogentry = $self->get_conf('BIN_NMU_CHANGELOG');
 			# trim leading and trailing whitespace and linebreaks
 			$clogentry =~ s/^\s+|\s+$//g;
 			print $clogpipe $clogentry . "\n\n";
 		} else {
+			# Craft our own debian/changelog entry
 			if (!$self->get_conf('MAINTAINER_NAME')) {
 				Sbuild::Exception::Build->throw(
 					error => "No maintainer specified.",
 					info  =>
-'When making changelog additions for a binNMU or appending a version suffix, a maintainer must be specified for the changelog entry e.g. using $maintainer_name, $uploader_name or $key_id, (or the equivalent command-line options)',
+'When making changelog additions for a binNMU or appending a version suffix, a maintainer must be specified for the changelog entry e.g. using $maintainer_name (or the --maintainer option)',
 					failstage => "check-space"
 				);
 			}
 
 			$dists = $self->get_conf('DISTRIBUTION');
 
-			print $clogpipe
-			  "$name ($NMUversion) $dists; urgency=low, binary-only=yes\n\n";
+			print $clogpipe "$name ($NMUversion) $dists; urgency=low";
+			if ((defined $self->get_conf('BIN_NMU_VERSION'))
+				&& $self->get_conf('BIN_NMU_VERSION')) {
+				# Do not make it binary-only=yes if --binNMU=0.
+				# Only if BIN_NMU_VERSION is defined and neither empty nor
+				# zero is the +bN suffix appended.
+				print $clogpipe ", binary-only=yes\n\n";
+			}
 			if ($self->get_conf('APPEND_TO_VERSION')) {
 				print $clogpipe "  * Append ",
 				  $self->get_conf('APPEND_TO_VERSION'),
@@ -2690,22 +2698,22 @@ sub build {
 			}
 			print $clogpipe "\n";
 
-	# Earlier implementations used the date of the last changelog
-	# entry for the new entry so that Multi-Arch:same packages would
-	# be co-installable (their shared changelogs had to match). This
-	# is not necessary anymore as binNMU changelogs are now written
-	# into architecture specific paths. Re-using the date of the last
-	# changelog entry has the disadvantage that this will effect
-	# SOURCE_DATE_EPOCH which in turn will make the timestamps of the
-	# files in the new package equal to the last version which can
-	# confuse backup programs.  By using the build date for the new
-	# binNMU changelog timestamp we make sure that the timestamps of
-	# changed files inside the new package advanced in comparison to
-	# the last version.
-	#
-	# The timestamp format has to follow Debian Policy §4.4
-	#   https://www.debian.org/doc/debian-policy/ch-source.html#s-dpkgchangelog
-	# which is the same format as `date -R`
+			# Earlier implementations used the date of the last changelog
+			# entry for the new entry so that Multi-Arch:same packages would
+			# be co-installable (their shared changelogs had to match). This
+			# is not necessary anymore as binNMU changelogs are now written
+			# into architecture specific paths. Re-using the date of the last
+			# changelog entry has the disadvantage that this will effect
+			# SOURCE_DATE_EPOCH which in turn will make the timestamps of the
+			# files in the new package equal to the last version which can
+			# confuse backup programs.  By using the build date for the new
+			# binNMU changelog timestamp we make sure that the timestamps of
+			# changed files inside the new package advanced in comparison to
+			# the last version.
+			#
+			# The timestamp format has to follow Debian Policy §4.4 which is
+			# the same format as `date -R`
+
 			my $date;
 			if (defined $self->get_conf('BIN_NMU_TIMESTAMP')) {
 				if ($self->get_conf('BIN_NMU_TIMESTAMP') =~ /^\+?[1-9]\d*$/) {

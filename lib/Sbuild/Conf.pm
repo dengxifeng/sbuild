@@ -91,25 +91,6 @@ sub setup ($) {
 		  if !-d $directory;
 	};
 
-	my $validate_append_version = sub {
-		my $conf  = shift;
-		my $entry = shift;
-
-		if (   defined($conf->get('APPEND_TO_VERSION'))
-			&& $conf->get('APPEND_TO_VERSION')
-			&& $conf->get('BUILD_SOURCE') != 0) {
-			# See <http://bugs.debian.org/475777> for details
-			die
-"The --append-to-version option is incompatible with a source upload\n";
-		}
-
-		if (   $conf->get('BUILD_SOURCE')
-			&& $conf->get('BIN_NMU')) {
-			print STDERR "Not building source package for binNMU\n";
-			$conf->_set_value('BUILD_SOURCE', 0);
-		}
-	};
-
 	my $set_signing_option = sub {
 		my $conf  = shift;
 		my $entry = shift;
@@ -1312,7 +1293,6 @@ $crossbuild_core_depends = {
 			VARNAME => 'build_source',
 			GROUP   => 'Build options',
 			DEFAULT => 0,
-			CHECK   => $validate_append_version,
 			HELP    =>
 'By default, do not build a source package (binary only build).  Set to 1 to force creation of a source package, but note that this is inappropriate for binary NMUs, where the option will always be disabled.',
 			CLI_OPTIONS => ['-s', '--source', '--no-source']
@@ -1331,7 +1311,6 @@ $crossbuild_core_depends = {
 			VARNAME     => 'bin_nmu',
 			GROUP       => 'Build options',
 			DEFAULT     => undef,
-			CHECK       => $validate_append_version,
 			HELP        => 'Binary NMU changelog entry.',
 			CLI_OPTIONS => ['--make-binNMU']
 		},
@@ -1357,7 +1336,6 @@ $crossbuild_core_depends = {
 			VARNAME => 'append_to_version',
 			GROUP   => 'Build options',
 			DEFAULT => undef,
-			CHECK   => $validate_append_version,
 			HELP    =>
 'Suffix to append to version number.  May be useful for derivative distributions.',
 			CLI_OPTIONS => ['--append-to-version']

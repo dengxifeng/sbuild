@@ -105,13 +105,6 @@ sub set_options {
 			if ($opt_no_arch_all) {
 				die "--arch-all cannot be used together with --no-arch-all";
 			}
-			if ($opt_make_binnmu) {
-				die "--arch-all cannot be used together with --make-binNMU";
-			}
-			if ($opt_append_to_version) {
-				die
-"--arch-all cannot be used together with --append-to-version";
-			}
 			$self->set_conf('BUILD_ARCH_ALL', 1);
 			$opt_arch_all = 1;
 		},
