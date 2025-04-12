@@ -415,6 +415,16 @@ sub begin_session {
 		return 0;
 	}
 
+	{
+		my (undef, undef, undef, $gid, undef) = getpwuid($UID);
+		my $egid = POSIX::getegid();
+		if ($gid != $egid) {
+			print STDERR ("W: Your primary effective group id does not match "
+				  . "the group id of your user account. As a result, unshare "
+				  . "mode cannot be used. Did you use newgrp?");
+		}
+	}
+
 	@cmd = (
 		'unshare',
 		# comment to guide perltidy line wrapping
