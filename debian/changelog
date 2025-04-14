@@ -1,3 +1,69 @@
+sbuild (0.88.6) UNRELEASED; urgency=medium
+
+  [ Johannes Schauer Marin Rodrigues ]
+  * lib/Sbuild/Build.pm: improve error message for when a source package was not found
+  * To set an unreproducible build path, BUILD_PATH has to be the empty string
+  * man/sbuild.1.in: improve option text.
+    Thanks to Leopold Palomo-Avellaneda <leo@alaxarxa.net>
+  * debian/tests/get_default_release.py: support base-files from proposed-updates
+    (Closes: #1057768)
+  * lib/Sbuild/Conf.pm: do not list 'sid' in CHROOT_ALIASES
+  * bin/sbuild: print dpkg-source invocations with --debug (Closes: #1094982)
+  * Store the original value of $dsc in 'DSC Orig' and use it in run_autopkgtest
+    (Closes: #1090360)
+  * Lintian 2.77.0 reversed the exit status for program errors and policy violations
+    (Closes: #1032302)
+  * lib/Sbuild/ChrootUnshare.pm: check if the unshared user can 'touch' the unpack directory
+  * lib/Sbuild/ChrootUnshare.pm: warn if primary effective group id does not match the group id of the user account
+    (Closes: #1101753)
+  * lib/Sbuild/Conf.pm: move NOLOG to other Logging options
+  * Add new option --hide-log-sections to hide log sections (Closes: #1050147)
+  * disallow relative build path
+  * lib/Sbuild/Build.pm: warn if unpacked source directory already exists in schroot mode with persistent mountpoint on /build
+    (Closes: #1091222)
+  * man/sbuild.1.in: document the existance of new autopkgtest backends
+  * document a workaround for running autopkgtest backends that require $HOME to be set
+    (Closes: #1033352)
+  * bin/sbuild: fix error message about missing --maintainer when using --make-binNMU or --append-to-version
+    (Closes: #1095063)
+  * Do not create a binary-only=yes d/changelog entry if --binNMU=0, relax binNMU restrictions
+    (Closes: #963756)
+
+  [ Jochen Sprickerhof ]
+  * Don't run dpkg-buildtree for old dpkg (Closes: #1100636)
+  * Make sure PATH is set when executing commands (Closes: #1101928)
+  * Deprecate sbuild-debian-developer-setup (Closes: #1101753)
+
+  [ Daniel Gröber ]
+  * bin/sbuild-debian-developer-setup: Pass --arch through to sbuild-createchroot
+  * bin/sbuild-debian-developer-setup: Tweak schroot alias logic for multiple arches
+    (Closes: #1100769)
+
+  [ Aurelien Jarno ]
+  * sbuild.1.in: improve the aspcud criteria for experimental
+
+  [ Chris Hofstaedtler ]
+  * Remove invocation of host gpg
+  * Remove CHROOT_MODE=sudo (Closes: #731573)
+
+  [ Richard Lewis ]
+  * debian/tests/unshare: skip test if mmdebstrap fails
+  * Build.pm: Split log_file() out of open_build_log()
+  * sbuild.1.in: Improve documentation of percent-escapes
+  * Build.pm: Store name of the log file
+  * Build.pm: Define %SBUILD_LOG_DIR, %SBUILD_LOG_BASENAME and %SBUILD_LOG_PATH
+     - create a new symlink latest.build -> %SBUILD_LOG_BASENAME in %SBUILD_LOG_DIR
+     - delete old .build files (those with the same source package name and version, but not equal to %SBUILD_LOG_BASENAME) at the end of a successful build
+     - rename log file to custom format via --post-build-commands="mv %SBUILD_LOG_PATH %SBUILD_LOG_DIR/foo.build" (closes: #834736)
+  * Build.pm: Define %SRCPACKAGE and %SRCPACKAGE_VERSION
+  * sbuild.1.in: Document recently-added percent-escapes
+
+  [ Guillem Jover ]
+  * Buildd::Uploader: Update dupload output scrapping against latest version
+  * Update dupload queue names
+
+ -- Johannes Schauer Marin Rodrigues <josch@debian.org>  Mon, 14 Apr 2025 08:28:51 +0200
+
 sbuild (0.88.5) unstable; urgency=medium
 
   * distro_mangle: drop duplication in regex
