@@ -2179,6 +2179,7 @@ sub run_autopkgtest {
 			# sbuild got passed a dsc file from the outside
 			$dsc = Cwd::abs_path($self->get('DSC'));
 		} else {
+			$dsc = $self->get('DSC');
 			# sbuild got passed a source package name and downloaded that
 			# itself, so it must be made available to the host
 			my $build_dir = $self->get('Build Dir');
