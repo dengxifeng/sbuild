@@ -3741,7 +3741,8 @@ sub build_log_colour {
 sub log_file {
 	my $self = shift;
 
-	my $date     = strftime_c "%FT%TZ", gmtime($self->get('Pkg Start Time'));
+	my $date = strftime_c $self->get_conf('LOG_FILENAME_TIMESTAMP_FORMAT'),
+	  gmtime($self->get('Pkg Start Time'));
 	my $filename = $self->get_conf('LOG_DIR') . '/';
 	my $basename = "";
 

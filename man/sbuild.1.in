@@ -510,6 +510,10 @@ variable. See
 .BR sbuild.conf (5)
 for more information.
 .TP
+.BR "--log-filename-ts-format=\fformat\fP"
+Set the format of the timestamp used in the build log filename in the format
+used by strftime.
+.TP
 .BR \-\-profiles=\fIprofile[,...]\fP
 Specify the profile(s) we build, as a comma-separated list. Defaults to the
 space separated list of profiles in the \fBDEB_BUILD_PROFILES\fP environment

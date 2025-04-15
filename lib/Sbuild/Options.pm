@@ -347,6 +347,9 @@ sub set_options {
 		"hide-log-sections=s" => sub {
 			$self->push_conf('LOG_HIDDEN_SECTIONS', split(/,/, $_[1]));
 		},
+		"log-filename-ts-format=s" => sub {
+			$self->set_conf('LOG_FILENAME_TIMESTAMP_FORMAT', $_[1]);
+		},
 		"n|nolog" => sub {
 			$self->set_conf('NOLOG', 1);
 		},

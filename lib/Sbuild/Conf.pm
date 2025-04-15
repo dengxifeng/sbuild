@@ -668,6 +668,15 @@ $unshare_mmdebstrap_extra_args = [
 			HELP =>
 'Directory for storing build logs.  This defaults to \'.\' when SBUILD_MODE is set to \'user\' (the default), and to \'$HOME/logs\' when SBUILD_MODE is set to \'buildd\'.'
 		},
+		'LOG_FILENAME_TIMESTAMP_FORMAT' => {
+			TYPE    => 'STRING',
+			VARNAME => 'log_filename_timestamp_format',
+			GROUP   => 'Logging options',
+			DEFAULT => "%FT%TZ",
+			HELP    =>
+			  'Set the format of the timestamp used in the build log filename',
+			CLI_OPTIONS => ['--log-filename-ts-format']
+		},
 		'LOG_COLOUR' => {
 			TYPE    => 'BOOL',
 			VARNAME => 'log_colour',
