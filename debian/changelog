@@ -1,4 +1,4 @@
-sbuild (0.88.6) UNRELEASED; urgency=medium
+sbuild (0.89.0) unstable; urgency=medium
 
   [ Johannes Schauer Marin Rodrigues ]
   * lib/Sbuild/Build.pm:
@@ -73,7 +73,7 @@ sbuild (0.88.6) UNRELEASED; urgency=medium
   [ Jakob Haufe ]
   * Error out when both DOAS_USER and SUDO_USER are set
 
- -- Johannes Schauer Marin Rodrigues <josch@debian.org>  Tue, 15 Apr 2025 20:53:36 +0200
+ -- Johannes Schauer Marin Rodrigues <josch@debian.org>  Tue, 15 Apr 2025 20:56:15 +0200
 
 sbuild (0.88.5) unstable; urgency=medium
 
