@@ -32,11 +32,15 @@ sbuild (0.88.6) UNRELEASED; urgency=medium
     $HOME to be set (Closes: #1033352)
   * Do not create a binary-only=yes d/changelog entry if --binNMU=0, relax
     binNMU restrictions (Closes: #963756)
+  * bin/sbuild-usernsexec: Add entry for / in /proc/mounts.
+    Thanks to Helmut Grohne <helmut@subdivi.de> (Closes: #1087430)
+  * lib/Sbuild/Options.pm: add --log-filename-ts-format (Closes: #834736)
 
   [ Jochen Sprickerhof ]
   * Don't run dpkg-buildtree for old dpkg (Closes: #1100636)
   * Make sure PATH is set when executing commands (Closes: #1101928)
   * Deprecate sbuild-debian-developer-setup (Closes: #1101753)
+  * Fix uninitialized value in Build.pm
 
   [ Daniel Gröber ]
   * bin/sbuild-debian-developer-setup:
@@ -63,7 +67,13 @@ sbuild (0.88.6) UNRELEASED; urgency=medium
   * Buildd::Uploader: Update dupload output scrapping against latest version
   * Update dupload queue names
 
- -- Johannes Schauer Marin Rodrigues <josch@debian.org>  Mon, 14 Apr 2025 08:28:51 +0200
+  [ Sebastian Crane ]
+  * Allow using doas in sbuild-debian-developer-setup
+
+  [ Jakob Haufe ]
+  * Error out when both DOAS_USER and SUDO_USER are set
+
+ -- Johannes Schauer Marin Rodrigues <josch@debian.org>  Tue, 15 Apr 2025 20:53:36 +0200
 
 sbuild (0.88.5) unstable; urgency=medium
 
