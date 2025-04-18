@@ -1012,7 +1012,7 @@ $unshare_mmdebstrap_extra_args = [
 				my $conf  = shift;
 				my $entry = shift;
 				my $key   = $entry->{'NAME'};
-				if ($conf->get($key) !~ /^\//) {
+				if ($conf->get($key) !~ /^($|\/)/) {
 					die "BUILD_PATH must be an absolute path";
 				}
 			},
