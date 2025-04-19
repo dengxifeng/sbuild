@@ -737,6 +737,23 @@ sub begin_session {
 
 	$self->set('Session ID', $rootdir);
 
+	# Run /bin/true inside the chroot to prevent really bad error messages
+	# later on. If sbuild-usernsexec fails due to a bug or bad setup, then
+	# later setup code which relies on the exit status of a command that
+	# is run inside the chroot will end up doing the wrong thing with
+	# really misleading error messages. See this MR and related commit:
+	# https://salsa.debian.org/debian/sbuild/-/merge_requests/173
+	$self->run_command({
+		COMMAND => ['true'],
+		USER    => 'root',
+		DIR     => '/'
+	});
+	if ($?) {
+		print STDERR ("E: Running 'true' inside the chroot failed. "
+			  . "Please file a bug against sbuild.\n");
+		return 0;
+	}
+
 	$self->set('Location', '/sbuild-unshare-dummy-location');
 
 	$self->set('Session Purged', 1);
