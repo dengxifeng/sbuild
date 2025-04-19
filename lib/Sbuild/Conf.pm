@@ -966,7 +966,7 @@ $unshare_mmdebstrap_extra_args = [
 				"rc-buggy"   => "experimental"
 			},
 			HELP =>
-'A mapping of distribution names to their aliases which will be used to look up chroots. This is similar to the "aliases" schroot configuration option.'
+'A mapping of distribution names to their aliases which will be used to look up chroots. This is similar to the "aliases" schroot configuration option. With the unshare backend, this has a similar effect as placing a symlink into ~/.cache/sbuild. Use the $unshare_mmdebstrap_distro_mangle option instead of this option if you want to declare a mapping from an "overlay" distribution (like experimental or backcports) to its base. This option is a hash because the order of its entries does not matter. Note, that if you are using unshare mode, you might still need an entry in $unshare_mmdebstrap_distro_mangle in addition to an entry in this option because this option only influences the chroot lookup. The distribution name passed to mmdebstrap is not influenced by this option.'
 		},
 		'CHROOT_SPLIT' => {
 			TYPE    => 'BOOL',
