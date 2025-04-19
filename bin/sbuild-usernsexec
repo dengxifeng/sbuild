@@ -434,6 +434,7 @@ foreach my $f ("null", "zero", "full", "random", "urandom", "tty", "console") {
 	if (!-e "/dev/$f") {
 		warn
 		  "cannot bind-mount /dev/$f as it does not exist outside the chroot";
+		next;
 	}
 	if (!-e "$rootdir/dev/$f") {
 		open my $fh, '>', "$rootdir/dev/$f"
