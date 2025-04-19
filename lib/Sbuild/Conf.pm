@@ -263,8 +263,10 @@ sub setup ($) {
 			VARNAME => 'unshare_tmpdir_template',
 			GROUP   => 'Chroot options (unshare)',
 			DEFAULT => "$TMPDIR/tmp.sbuild.XXXXXXXXXX",
-			HELP    =>
-'Template used to create the temporary unpack directory for the unshare chroot mode.'
+			EXAMPLE => '# Choose /var/tmp if /tmp is too small
+$unshare_tmpdir_template = \'/var/tmp/tmp.sbuild.XXXXXXXXXX\'',
+			HELP =>
+'Template used to create the temporary unpack directory for the unshare chroot mode. Uses $TMPDIR if set and /tmp otherwise. In unshare mode, all components of the path need to be accessible by the unshared user (world execute permissions). In unshare mode, the unshared user needs to have write permissions to this directory.'
 			# CLI_OPTIONS => ['--unshare-tmpdir-template']
 		},
 		'UNSHARE_BIND_MOUNTS' => {
