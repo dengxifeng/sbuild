@@ -407,8 +407,11 @@ foreach my $dir ("dev", "etc") {
 }
 
 if ($disable_network) {
-	0 == system("ip", "link", "set", "lo", "up")
-	  or die "failed running ip: $!";
+	if (0 != system("ip", "link", "set", "lo", "up")) {
+		print STDERR
+"W: 'ip link set lo up' failed -- do you have the package iproute2 installed on the host outside the chroot?\n";
+		die "failed running ip: $!";
+	}
 	open my $handle, ">", "$rootdir/etc/resolv.conf"
 	  or die "opening /etc/resolv.conf failed: $!";
 	close $handle;
