@@ -1148,11 +1148,10 @@ sub format_deps {
 }
 
 sub get_dpkg_status {
-	my $self     = shift;
-	my @interest = @_;
+	my $self = shift;
 	my %result;
 
-	debug("Requesting dpkg status for packages: @interest\n");
+	debug("Requesting dpkg status\n");
 	my $STATUS = $self->get('Session')->pipe_command({
 		COMMAND => ['dpkg-query', '--status'],
 	});
@@ -1163,11 +1162,10 @@ sub get_dpkg_status {
 	}
 	local ($/) = "";
 	while (<$STATUS>) {
-		my ($pkg, $status, $version, $provides);
-		/^Package:\s*(.*)\s*$/mi  and $pkg      = $1;
-		/^Status:\s*(.*)\s*$/mi   and $status   = $1;
-		/^Version:\s*(.*)\s*$/mi  and $version  = $1;
-		/^Provides:\s*(.*)\s*$/mi and $provides = $1;
+		my ($pkg, $status, $version);
+		/^Package:\s*(.*)\s*$/mi and $pkg     = $1;
+		/^Status:\s*(.*)\s*$/mi  and $status  = $1;
+		/^Version:\s*(.*)\s*$/mi and $version = $1;
 		if (!$pkg) {
 			$self->log_error(
 				"parse error in `dpkg-query -s` output: no Package: field\n");
@@ -1186,9 +1184,6 @@ sub get_dpkg_status {
 			next;
 		}
 		if ($status !~ /\sinstalled$/) {
-			$result{$pkg}->{'Installed'} = 0
-			  if !(exists($result{$pkg})
-				&& $result{$pkg}->{'Version'} eq '~*=PROVIDED=*=');
 			next;
 		}
 		if (!defined $version || $version eq "") {
@@ -1197,16 +1192,7 @@ sub get_dpkg_status {
 			);
 			next;
 		}
-		$result{$pkg} = { Installed => 1, Version => $version }
-		  if (isin($pkg, @interest) || !@interest);
-		if ($provides) {
-			foreach (split(/\s*,\s*/, $provides)) {
-				$result{$_} = { Installed => 1, Version => '~*=PROVIDED=*=' }
-				  if isin($_, @interest)
-				  and (not exists($result{$_})
-					or ($result{$_}->{'Installed'} == 0));
-			}
-		}
+		$result{$pkg} = { Installed => 1, Version => $version };
 	}
 	close($STATUS);
 	return \%result;
