@@ -1153,10 +1153,12 @@ sub get_dpkg_status {
 	my %result;
 
 	debug("Requesting dpkg status for packages: @interest\n");
-	my $STATUS
-	  = $self->get('Session')->get_read_file_handle('/var/lib/dpkg/status');
+	my $STATUS = $self->get('Session')->pipe_command({
+		COMMAND => ['dpkg-query', '--status'],
+	});
 	if (!$STATUS) {
-		$self->log("Can't open /var/lib/dpkg/status inside chroot: $!\n");
+		$self->log_error(
+			"Failed to read from dpkg-query --status output: $!\n");
 		return ();
 	}
 	local ($/) = "";
@@ -1168,7 +1170,7 @@ sub get_dpkg_status {
 		/^Provides:\s*(.*)\s*$/mi and $provides = $1;
 		if (!$pkg) {
 			$self->log_error(
-				"parse error in /var/lib/dpkg/status: no Package: field\n");
+				"parse error in `dpkg-query -s` output: no Package: field\n");
 			next;
 		}
 		if (defined($version)) {
@@ -1179,7 +1181,7 @@ sub get_dpkg_status {
 		}
 		if (!$status) {
 			$self->log_error(
-"parse error in /var/lib/dpkg/status: no Status: field for package $pkg\n"
+"parse error in `dpkg-query --show` output: no Status: field for package $pkg\n"
 			);
 			next;
 		}
@@ -1191,7 +1193,7 @@ sub get_dpkg_status {
 		}
 		if (!defined $version || $version eq "") {
 			$self->log_error(
-"parse error in /var/lib/dpkg/status: no Version: field for package $pkg\n"
+"parse error in `dpkg-query --show` output: no Version: field for package $pkg\n"
 			);
 			next;
 		}
