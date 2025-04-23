@@ -1012,6 +1012,15 @@ sub dump_build_environment {
 	if (@all) {
 		$self->log("Package versions: " . (join ", ", @all) . "\n");
 	}
+
+	$self->get('Session')->run_command({
+			COMMAND => ['dpkg-genbuildinfo', '--build=source'],
+			USER    => 'root',
+			DIR     => ($self->get('Build Dir') . '/' . $self->get('DSC Dir'))
+		});
+	if ($?) {
+		$self->log_error("dpkg-genbuildinfo failed");
+	}
 }
 
 sub run_apt {
