@@ -777,13 +777,30 @@ sub end_session {
 	  . $self->get('Session ID') . ")\n"
 	  if $self->get_conf('DEBUG');
 
-	# this looks like a recipe for disaster, but since we execute "rm -rf" with
-	# lxc-usernsexec, we only have permission to delete the files that were
-	# created with the fake root user
+	# This looks like a recipe for disaster, but since we execute "find
+	# -delete" with lxc-usernsexec, we only have permission to delete the
+	# files that were created with the fake root user.
+	# We change CWD to the chroot directory because find tries to chdir to the
+	# current directory which might not be accessible by the unshared user:
+	# find: Failed to restore initial working directory
+	# We do not use "unshare --map-root-user --map-auto" here but
+	# sbuild-usernsexec instead because the former has the privileges to
+	# remove files owned by the user outside the unshared namespace. We want
+	# to guard here against a bug in sbuild where 'Session ID' accidentally
+	# evaluates to something that should never be removed.
 	my @cmd = (
 		"/usr/libexec/sbuild-usernsexec",
 		(map { join ":", @{$_} } @idmap),
-		'--', 'rm', '-rf', $self->get('Session ID'));
+		'--',
+		'env',
+		("--chdir=" . $self->get('Session ID')),
+		'find',
+		$self->get('Session ID'),
+		'-mount',
+		'-mindepth',
+		'1',
+		'-delete'
+	);
 	if ($self->get_conf('DEBUG')) {
 		printf STDERR "running @cmd\n";
 	}
