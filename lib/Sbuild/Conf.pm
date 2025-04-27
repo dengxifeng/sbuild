@@ -116,7 +116,7 @@ sub setup ($) {
 			GROUP   => 'Chroot options',
 			DEFAULT => undef,
 			HELP    =>
-			  'Default chroot (defaults to distribution[-arch][-sbuild])',
+'Default chroot (defaults to distribution[-arch][-sbuild]). In unshare mode, this setting is used to decide the name of the tarball in ~/.cache/sbuild. This setting does not influence what options are used to create the chroot in unshare mode (unless as the very last fallback for $unshare_mmdebstrap_extra_args). Use the distribution name (either in debian/changelog or by using --dist) for that.',
 			CLI_OPTIONS => ['-c', '--chroot']
 		},
 		'BUILD_ARCH_ALL' => {
