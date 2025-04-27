@@ -218,6 +218,9 @@ sub chroot_auto_create {
 				if ($self->get_conf('DEBUG')) {
 					print STDERR "D: extra_args $k matched\n";
 				}
+				print STDERR ("I: $k matched $arg -- adding extra arguments: "
+					  . (join " ", @{$v})
+					  . "\n");
 				push @{$extraargs}, @{$v};
 				last;
 			}
