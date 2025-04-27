@@ -779,15 +779,12 @@ sub end_session {
 
 	# This looks like a recipe for disaster, but since we execute "find
 	# -delete" with lxc-usernsexec, we only have permission to delete the
-	# files that were created with the fake root user.
+	# files that were created with the fake root user that is different to the
+	# user executing sbuild.
 	# We change CWD to the chroot directory because find tries to chdir to the
 	# current directory which might not be accessible by the unshared user:
 	# find: Failed to restore initial working directory
-	# We do not use "unshare --map-root-user --map-auto" here but
-	# sbuild-usernsexec instead because the former has the privileges to
-	# remove files owned by the user outside the unshared namespace. We want
-	# to guard here against a bug in sbuild where 'Session ID' accidentally
-	# evaluates to something that should never be removed.
+	# We don't use rm -rf as that could print "Permission denied".
 	my @cmd = (
 		"/usr/libexec/sbuild-usernsexec",
 		(map { join ":", @{$_} } @idmap),
