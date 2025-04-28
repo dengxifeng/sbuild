@@ -1,4 +1,4 @@
-sbuild (0.89.1) UNRELEASED; urgency=medium
+sbuild (0.89.1) unstable; urgency=medium
 
   [ Jochen Sprickerhof ]
   * Allow BUILD_PATH being empty (Closes: #1103519)
@@ -16,7 +16,7 @@ sbuild (0.89.1) UNRELEASED; urgency=medium
   * debian/copyright: fix old-fsf-address-in-copyright-file
   * debian/control: bump Standards-Version (no changes)
 
- -- Johannes Schauer Marin Rodrigues <josch@debian.org>  Mon, 28 Apr 2025 23:42:18 +0200
+ -- Johannes Schauer Marin Rodrigues <josch@debian.org>  Tue, 29 Apr 2025 00:04:05 +0200
 
 sbuild (0.89.0) unstable; urgency=medium
 
