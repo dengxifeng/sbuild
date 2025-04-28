@@ -129,6 +129,57 @@ sub chroot_tarball_if_too_old {
 	return undef;
 }
 
+sub get_extra_args {
+	my $self = shift;
+	# don't use $self->get_conf('DISTRIBUTION') as $dist might've been aliased
+	my $dist      = shift;
+	my $chroot    = shift;
+	my $arch      = $self->get_conf('BUILD_ARCH');
+	my $host_arch = $self->get_conf('HOST_ARCH');
+	if (!scalar(@{ $self->get_conf('UNSHARE_MMDEBSTRAP_EXTRA_ARGS') })) {
+		return [];
+	}
+	if (scalar(@{ $self->get_conf('UNSHARE_MMDEBSTRAP_EXTRA_ARGS') }) % 2 != 0)
+	{
+		print STDERR "W: length of UNSHARE_MMDEBSTRAP_EXTRA_ARGS is uneven\n";
+	}
+	my $extraargs = [];
+	my $it = natatime 2, @{ $self->get_conf('UNSHARE_MMDEBSTRAP_EXTRA_ARGS') };
+	while (my ($k, $v) = $it->()) {
+		if (ref($v) ne "ARRAY") {
+			print STDERR (
+					"W: entry $k in UNSHARE_MMDEBSTRAP_EXTRA_ARGS should be "
+				  . "an ARRAY but is a "
+				  . ref($v)
+				  . "\n");
+			next;
+		}
+		foreach
+		  my $arg ($dist, "$dist-$arch", "$dist-$arch-$host_arch", $chroot) {
+			next if !defined $arg;
+			if ($self->get_conf('DEBUG')) {
+				print STDERR "D: extra_args checking $arg\n";
+			}
+			if (ref($k) eq "Regexp") {
+				if ($arg !~ $k) {
+					next;
+				}
+			} elsif ($k ne $arg) {
+				next;
+			}
+			if ($self->get_conf('DEBUG')) {
+				print STDERR "D: extra_args $k matched\n";
+			}
+			print STDERR ("I: $k matched $arg -- adding extra arguments: "
+				  . (join " ", @{$v})
+				  . "\n");
+			push @{$extraargs}, @{$v};
+			last;
+		}
+	}
+	return $extraargs;
+}
+
 sub chroot_auto_create {
 	my $self      = shift;
 	my $chroot    = shift;
@@ -182,51 +233,6 @@ sub chroot_auto_create {
 		"--variant=buildd", "--arch=$arch", "--skip=output/mknod",
 		"--format=tar",     $basedist,
 	);
-	my $extraargs = [];
-	if (scalar(@{ $self->get_conf('UNSHARE_MMDEBSTRAP_EXTRA_ARGS') })) {
-		if (
-			scalar(@{ $self->get_conf('UNSHARE_MMDEBSTRAP_EXTRA_ARGS') }) % 2
-			!= 0) {
-			print STDERR
-			  "W: length of UNSHARE_MMDEBSTRAP_EXTRA_ARGS is uneven\n";
-		}
-		my $it = natatime 2,
-		  @{ $self->get_conf('UNSHARE_MMDEBSTRAP_EXTRA_ARGS') };
-		while (my ($k, $v) = $it->()) {
-			if (ref($v) ne "ARRAY") {
-				print STDERR (
-					"W: entry $k in UNSHARE_MMDEBSTRAP_EXTRA_ARGS should be "
-					  . "an ARRAY but is a "
-					  . ref($v)
-					  . "\n");
-				next;
-			}
-			foreach
-			  my $arg ($dist, "$dist-$arch", "$dist-$arch-$host_arch", $chroot)
-			{
-				next if !defined $arg;
-				if ($self->get_conf('DEBUG')) {
-					print STDERR "D: extra_args checking $arg\n";
-				}
-				if (ref($k) eq "Regexp") {
-					if ($arg !~ $k) {
-						next;
-					}
-				} elsif ($k ne $arg) {
-					next;
-				}
-				if ($self->get_conf('DEBUG')) {
-					print STDERR "D: extra_args $k matched\n";
-				}
-				print STDERR ("I: $k matched $arg -- adding extra arguments: "
-					  . (join " ", @{$v})
-					  . "\n");
-				push @{$extraargs}, @{$v};
-				last;
-			}
-		}
-	}
-
 	if ($self->get_conf('UNSHARE_MMDEBSTRAP_KEEP_TARBALL')) {
 		# the tarball is supposed to be kept but maybe we don't need to
 		# create one because the existing one is new enough
@@ -249,6 +255,8 @@ sub chroot_auto_create {
 			$chroot  = "$xdg_cache_home/$dist-$arch.tar";
 			$self->set('Chroot ID', $chroot);
 		}
+		my $extraargs = $self->get_extra_args($dist, $chroot);
+
 		print STDERR ("I: Creating new chroot tarball:\n"
 			  . join(" ", (@commonargs, $tarball, @{$extraargs}))
 			  . "\n");
@@ -275,6 +283,8 @@ sub chroot_auto_create {
 	{
 		return $chroot;
 	}
+
+	my $extraargs = $self->get_extra_args($dist, $chroot);
 
 	# chroot was found but UNSHARE_MMDEBSTRAP_KEEP_TARBALL was
 	# false so if the existing tarball is too old, don't use it
