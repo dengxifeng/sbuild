@@ -1,3 +1,23 @@
+sbuild (0.89.1) UNRELEASED; urgency=medium
+
+  [ Jochen Sprickerhof ]
+  * Allow BUILD_PATH being empty (Closes: #1103519)
+  * Set a nonexistent home for the sbuild build user
+
+  [ Johannes Schauer Marin Rodrigues ]
+  * bin/sbuild-usernsexec:
+     - do not mount non-existing device nodes
+     - suggest installing iproute2 if 'ip link set lo up' failed
+  * lib/Sbuild/Conf{Base,}.pm: expand the HELP text of UNSHARE_TMPDIR_TEMPLATE,
+    UNSHARE_MMDEBSTRAP_DISTRO_MANGLE, CHROOT_ALIASES, CHROOT DISTRIBUTION
+  * lib/Sbuild/ChrootUnshare.pm:
+     - print why which unshare_extra_args are applied
+     - use 'find -mindepth 1 -delete' instead of 'rm -rf' (Closes: #1085646)
+  * debian/copyright: fix old-fsf-address-in-copyright-file
+  * debian/control: bump Standards-Version (no changes)
+
+ -- Johannes Schauer Marin Rodrigues <josch@debian.org>  Mon, 28 Apr 2025 23:42:18 +0200
+
 sbuild (0.89.0) unstable; urgency=medium
 
   [ Johannes Schauer Marin Rodrigues ]
