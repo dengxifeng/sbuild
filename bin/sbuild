@@ -284,7 +284,8 @@ sub create_source_package ($) {
 		system('dpkg-buildpackage', '--target', 'clean');
 		if ($?) {
 			Sbuild::Exception::Build->throw(
-				error     => "Failed to clean source directory $dir ($dsc)",
+				error =>
+"Failed to clean source directory $dir ($dsc)\nI: use sbuild --no-clean-source to skip the cleanup",
 				failstage => "pack-source"
 			);
 		}
