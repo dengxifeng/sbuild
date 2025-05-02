@@ -42,6 +42,7 @@ GetOptions(@options);
 print "Deprecated: Note that this uses the schroot backend which is no\n";
 print "longer used on the Debian buildds. Please switch to the unshare\n";
 print "backend. It does not need any prior setup nor regular cron jobs.\n";
+print "You can do that by running sbuild --chroot-mode=unshare.\n";
 print "Don't run newgrp sbuild for the unshare backend as it will break\n";
 print "the unshare calls.\n";
 
