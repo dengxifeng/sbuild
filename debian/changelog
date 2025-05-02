@@ -1,3 +1,20 @@
+sbuild (0.89.2) unstable; urgency=medium
+
+  [ Jochen Sprickerhof ]
+  * Add hint for --no-clean-source.
+    Thanks to Andrew Lee
+  * Add NEWS entry for deprecating sbuild-debian-developer-setup
+  * rmdir the chroot dir in end_session
+
+  [ Carlos Nihelton ]
+  * chroot: Quote escape username to prevent unintended interpolation
+
+  [ Helmut Grohne ]
+  * support --no-enable-network on the schroot backend for backends matching
+    /unschroot/ (Closes: #1104553)
+
+ -- Jochen Sprickerhof <jspricke@debian.org>  Fri, 02 May 2025 17:03:10 +0200
+
 sbuild (0.89.1) unstable; urgency=medium
 
   [ Jochen Sprickerhof ]
