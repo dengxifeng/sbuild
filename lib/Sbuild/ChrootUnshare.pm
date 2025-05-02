@@ -832,6 +832,22 @@ sub end_session {
 	# we ignore the exit status, because the command will fail to remove the
 	# unpack directory itself because of insufficient permissions
 
+	# After removing the chroot directory content above we also need to
+	# remove the directory itself. Use unshare with uid 0 here, same as how
+	# it was created begin_session.
+	@cmd = (
+		'unshare',
+		# comment to guide perltidy line wrapping
+		'--map-user',   '0',
+		'--map-group',  '0',
+		'--map-users',  "$idmap[0][2],1,1",
+		'--map-groups', "$idmap[1][2],1,1",
+		'rmdir',        '--', $self->get('Session ID'));
+	if ($self->get_conf('DEBUG')) {
+		printf STDERR "running @cmd\n";
+	}
+	system(@cmd);
+
 	if (-d $self->get('Session ID') && !rmdir($self->get('Session ID'))) {
 		print STDERR "unable to remove " . $self->get('Session ID') . ": $!\n";
 		$self->set('Session ID', "");
