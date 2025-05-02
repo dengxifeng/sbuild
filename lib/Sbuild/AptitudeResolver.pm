@@ -101,22 +101,17 @@ sub install_deps {
 
 	my @aptitude_install_command = (
 		$self->get_conf('APTITUDE'),
-		'-y',
-		'--without-recommends',
-		'-o',
-		'Dpkg::Options::=--force-confold',
-		'-o',
-		"Aptitude::CmdLine::Ignore-Trust-Violations=$ignore_trust_violations",
-		'-o',
-		'Aptitude::ProblemResolver::StepScore=100',
-		'-o',
+		-y => '--without-recommends',
+		-o => 'Dpkg::Options::=--force-confold',
+		-o =>
+"Aptitude::CmdLine::Ignore-Trust-Violations=$ignore_trust_violations",
+		-o => 'Aptitude::ProblemResolver::StepScore=100',
+		-o =>
 "Aptitude::ProblemResolver::SolutionCost=safety, priority, non-default-versions",
-		'-o',
+		-o =>
 "Aptitude::ProblemResolver::Hints::KeepDummy=reject $dummy_pkg_name :UNINST",
-		'-o',
-		'Aptitude::ProblemResolver::Keep-All-Level=55000',
-		'-o',
-		'Aptitude::ProblemResolver::Remove-Essential-Level=maximum',
+		-o => 'Aptitude::ProblemResolver::Keep-All-Level=55000',
+		-o => 'Aptitude::ProblemResolver::Remove-Essential-Level=maximum',
 		'install',
 		$dummy_pkg_name_for_install
 	);

@@ -217,17 +217,17 @@ sub setup {
 		$self->set(
 			'APT Options',
 			[
-				'-o', "Dir::State::status=$chroot_dir/var/lib/dpkg/status",
-				'-o', "DPkg::Options::=--root=$chroot_dir",
-				'-o', "DPkg::Run-Directory=$chroot_dir"
+				-o => "Dir::State::status=$chroot_dir/var/lib/dpkg/status",
+				-o => "DPkg::Options::=--root=$chroot_dir",
+				-o => "DPkg::Run-Directory=$chroot_dir"
 			]);
 
 		$self->set(
 			'Aptitude Options',
 			[
-				'-o', "Dir::State::status=$chroot_dir/var/lib/dpkg/status",
-				'-o', "DPkg::Options::=--root=$chroot_dir",
-				'-o', "DPkg::Run-Directory=$chroot_dir"
+				-o => "Dir::State::status=$chroot_dir/var/lib/dpkg/status",
+				-o => "DPkg::Options::=--root=$chroot_dir",
+				-o => "DPkg::Run-Directory=$chroot_dir"
 			]);
 
 		# sudo uses an absolute path on the host system.
@@ -751,10 +751,8 @@ sub update_archive {
 					COMMAND => [
 						$self->get_conf('APT_GET'),
 						'update',
-						'-o',
-						'Dir::Etc::sourcelist=' . $list_file,
-						'-o',
-						'Dir::Etc::sourceparts=' . $dummy_sources_list_d,
+						-o => 'Dir::Etc::sourcelist=' . $list_file,
+						-o => 'Dir::Etc::sourceparts=' . $dummy_sources_list_d,
 						'--no-list-cleanup'
 					],
 					ENV  => { 'DEBIAN_FRONTEND' => 'noninteractive' },
@@ -1019,14 +1017,10 @@ sub run_apt {
 	my @apt_command = (
 		$self->get_conf('APT_GET'),
 		'--purge',
-		'-o',
-		'DPkg::Options::=--force-confold',
-		'-o',
-		'DPkg::Options::=--refuse-remove-essential',
-		'-o',
-		'APT::Install-Recommends=false',
-		'-o',
-		'Dpkg::Use-Pty=false',
+		-o => 'DPkg::Options::=--force-confold',
+		-o => 'DPkg::Options::=--refuse-remove-essential',
+		-o => 'APT::Install-Recommends=false',
+		-o => 'Dpkg::Use-Pty=false',
 		'-q'
 	);
 	push @apt_command, '--allow-unauthenticated'

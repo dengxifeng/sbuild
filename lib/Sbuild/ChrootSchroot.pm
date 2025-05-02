@@ -117,15 +117,12 @@ sub _get_exec_argv {
 
 	return (
 		$self->get_conf('SCHROOT'),
-		'-d',
-		$dir,
-		'-c',
-		$self->get('Session ID'),
+		-d => $dir,
+		-c => $self->get('Session ID'),
 		'--run-session',
 		@{ $self->get_conf('SCHROOT_OPTIONS') },
 		$disable_network ? ('--isolate-network') : (),
-		'-u',
-		"$user",
+		-u => $user,
 		'-p',
 		'--'
 	);

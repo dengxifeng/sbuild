@@ -93,9 +93,9 @@ sub install_deps {
 	push @apt_args, 'install', $dummy_pkg_name;
 
 	push @apt_args, '--solver', 'aspcud',
-	  '-o', 'APT::Solver::Strict-Pinning=false',
-	  '-o',
-	  'APT::Solver::aspcud::Preferences=' . $self->get_conf('ASPCUD_CRITERIA');
+	  -o => 'APT::Solver::Strict-Pinning=false',
+	  -o => ('APT::Solver::aspcud::Preferences='
+		  . $self->get_conf('ASPCUD_CRITERIA'));
 
 	if (!$self->run_apt(@apt_args)) {
 		$self->log("Package installation failed\n");
