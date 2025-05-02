@@ -110,16 +110,23 @@ sub end_session {
 }
 
 sub _get_exec_argv {
-	my $self = shift;
-	my $dir  = shift;
-	my $user = shift;
+	my $self            = shift;
+	my $dir             = shift;
+	my $user            = shift;
+	my $disable_network = shift // 0;
 
 	return (
-		$self->get_conf('SCHROOT'),              '-d',
-		$dir,                                    '-c',
-		$self->get('Session ID'),                '--run-session',
-		@{ $self->get_conf('SCHROOT_OPTIONS') }, '-u',
-		"$user",                                 '-p',
+		$self->get_conf('SCHROOT'),
+		'-d',
+		$dir,
+		'-c',
+		$self->get('Session ID'),
+		'--run-session',
+		@{ $self->get_conf('SCHROOT_OPTIONS') },
+		$disable_network ? ('--isolate-network') : (),
+		'-u',
+		"$user",
+		'-p',
 		'--'
 	);
 }
@@ -139,11 +146,16 @@ sub get_command_internal {
 
 	return if $self->get('Session ID') eq "";
 
+	my $disable_network = 0;
 	if (defined($options->{'ENABLE_NETWORK'})
 		&& $options->{'ENABLE_NETWORK'} == 0) {
-		print STDERR
+		if ($self->get_conf('SCHROOT') =~ /unschroot/) {
+			$disable_network = 1;
+		} else {
+			print STDERR
 "Disabling the network for this command was requested but the schroot backend doesn't support this feature yet: https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=802849\n"
-		  if $self->get_conf('DEBUG');
+			  if $self->get_conf('DEBUG');
+		}
 	}
 
 	# Command to run. If I have a string, use it. Otherwise use the list-ref
@@ -165,7 +177,7 @@ sub get_command_internal {
 		$dir = '/';
 	}
 
-	my @cmdline = $self->_get_exec_argv($dir, $user);
+	my @cmdline = $self->_get_exec_argv($dir, $user, $disable_network);
 
 	if (ref $command) {
 		push @cmdline, @$command;
