@@ -2569,6 +2569,18 @@ sub build {
 		}
 	}
 
+	if ($self->get_conf('CLEAN_APT_CACHE')) {
+		$self->log_subsubsection("clean up apt cache");
+		$session->run_command({
+			COMMAND => ["apt-get", "distclean"],
+			USER    => 'root',
+		});
+		if ($?) {
+			$self->log_error("cleaning the apt cache failed with $?\n");
+		   # Don't fail as distclean was only introduced in apt 2.7.8 (trixie).
+		}
+	}
+
 	$self->log_subsubsection("Check disk space");
 	chomp(my $current_usage
 		  = $session->read_command(
