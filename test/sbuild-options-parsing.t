@@ -33,7 +33,7 @@ use FindBin;
 	'PWD',           '/non-existant-pwd',
 	'PATH',          '/sbin:/usr/sbin:/bin:/usr/bin',
 	'HOME',          '/non-existant-home',
-	'SBUILD_CONFIG', 'test/sbuildrc'
+	'SBUILD_CONFIG', 'test/sbuild.conf'
 );
 
 # Use lib path instead of system path when importing
