@@ -368,7 +368,7 @@ sub setup ($) {
 
 		# Upload site for buildd-upload to pass to dupload(1); see
 		# /etc/dupload.conf for possible values.
-		dupload_archive_name => "anonymous-ftp-master",
+		dupload_archive_name => "debian-ftp",
 	},
 
 	{
@@ -378,7 +378,7 @@ sub setup ($) {
 
 		# Upload site for buildd-upload to pass to dupload(1); see
 		# /etc/dupload.conf for possible values.
-		dupload_archive_name => "security",
+		dupload_archive_name => "debian-ssh-security",
 	}
 ];'
 		});

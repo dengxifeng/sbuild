@@ -50,7 +50,6 @@ use Sbuild qw($devnull binNMU_version copy isin debug send_mail
 use Sbuild::Base;
 use Sbuild::ChrootInfoSchroot;
 use Sbuild::ChrootInfoUnshare;
-use Sbuild::ChrootInfoSudo;
 use Sbuild::ChrootInfoAutopkgtest;
 use Sbuild::ChrootRoot;
 use Sbuild::Sysconfig qw($version $release_date);
@@ -118,6 +117,7 @@ sub new {
 	$self->set('Dpkg Version',          undef);
 
 	# DSC, package and version information:
+	$self->set('DSC Orig', $dsc);
 	$self->set_dsc($dsc);
 
 	# If the job name contains an underscore then it is either the filename of
@@ -443,7 +443,10 @@ sub run_chroot_session {
 			$chroot_info
 			  = Sbuild::ChrootInfoUnshare->new($self->get('Config'));
 		} else {
-			$chroot_info = Sbuild::ChrootInfoSudo->new($self->get('Config'));
+			Sbuild::Exception::Build->throw(
+				error     => "CHROOT_MODE=sudo (or unset) is unsupported",
+				failstage => "create-session"
+			);
 		}
 
 		my $host = $self->get('Host');
@@ -665,7 +668,18 @@ END
 		$chroot_defaults->{'STREAMERR'}       = $self->get('Log Stream');
 		$chroot_defaults->{'ENV'}->{'LC_ALL'} = 'C.UTF-8';
 		$chroot_defaults->{'ENV'}->{'SHELL'}  = '/bin/sh';
-		$chroot_defaults->{'ENV'}->{'HOME'}   = '/sbuild-nonexistent';
+		# Setting $HOME to /sbuild-nonexistent attempts to prevent commands
+		# that get run on the system (not in the chroot) via run_command()
+		# from making changes to the user's home directory. This can be
+		# problematic for chroot backends which rely on access to the user's
+		# $HOME like the autopkgtest podman backend. The workaround in that
+		# case is to set XDG_CACHE_HOME, XDG_CONFIG_HOME and XDG_DATA_HOME to
+		# their appropriate values and add them to the $environment_filter.
+		# We do not just plainly disable the environment filter because
+		# autopkgtest has its own environment filter and does not start with
+		# a blank slate but might pass some variables on to the testbed, see
+		# run_test() in lib/adt_testbed.py.
+		$chroot_defaults->{'ENV'}->{'HOME'} = '/sbuild-nonexistent';
 		$chroot_defaults->{'ENV_FILTER'}
 		  = $self->get_conf('ENVIRONMENT_FILTER');
 
@@ -1027,7 +1041,10 @@ sub run_fetch_install_packages {
 		# because they might need files that are not available on the host,
 		# for example the .dsc which might have been downloaded
 		if ($self->get('Pkg Status') eq "successful") {
-			$self->log_subsection_t("Post Build", time);
+			if (!grep { $_ eq "postbuild" }
+				@{ $self->get_conf('LOG_HIDDEN_SECTIONS') }) {
+				$self->log_subsection_t("Post Build", time);
+			}
 
 			# Run piuparts.
 			$self->check_abort();
@@ -1132,7 +1149,10 @@ sub run_fetch_install_packages {
 		}
 	}
 
-	$self->log_subsection_t("Cleanup", time);
+	if (!grep { $_ eq "cleanup" } @{ $self->get_conf('LOG_HIDDEN_SECTIONS') })
+	{
+		$self->log_subsection_t("Cleanup", time);
+	}
 	my $session  = $self->get('Session');
 	my $resolver = $self->get('Dependency Resolver');
 
@@ -1430,8 +1450,12 @@ sub fetch_source_files {
 		}
 
 		if (!defined $highestdsc) {
+			my $pkgname = $pkg;
+			if (defined $ver) {
+				$pkgname = "$pkg=$ver";
+			}
 			$self->log_error($self->get_conf('APT_CACHE')
-				  . " returned no information about $pkg source\n");
+				  . " returned no information about $pkgname source\n");
 			$self->log_error(
 				"Are there any deb-src lines in your /etc/apt/sources.list?\n"
 			);
@@ -1842,6 +1866,7 @@ sub run_external_commands {
 	my $buildarch = $self->get('Build Arch');
 	my $build_dir = $self->get('Build Dir');
 	my $shell_cmd = "bash -i </dev/tty >/dev/tty 2>/dev/tty";
+	my $log_dir   = $self->get_conf('LOG_DIR');
 	my %percent   = (
 		"%"                 => "%",
 		"a"                 => $hostarch,
@@ -1851,6 +1876,7 @@ sub run_external_commands {
 		"SBUILD_BUILD_DIR"  => $build_dir,
 		"s"                 => $shell_cmd,
 		"SBUILD_SHELL"      => $shell_cmd,
+		"SBUILD_LOG_DIR"    => $log_dir,
 	);
 	if ($self->get('Changes File')) {
 		my $changes = $self->get('Changes File');
@@ -1868,6 +1894,27 @@ sub run_external_commands {
 		$percent{p}                   = $pkgbuild_dir;
 		$percent{SBUILD_PKGBUILD_DIR} = $pkgbuild_dir;
 	}
+	my $log_basename = $self->get('Log File Basename');
+	if ($log_basename) {
+		$percent{SBUILD_LOG_BASENAME} = $log_basename;
+	}
+	my $log_path = $self->get('Log File');
+	if ($log_path) {
+		# nb, 'Log File' is (usually) set evn if --nolog is used. It
+		# is only unset when neither Package nor Package_SVersion were
+		# defined
+		$percent{SBUILD_LOG_PATH} = $log_path;
+	}
+	my $srcpackage = $self->get('Package');
+	if ($srcpackage) {
+		$percent{SRCPACKAGE} = $srcpackage;
+	}
+	my $srcpackage_ver = $self->get('Package_SVersion');
+	if ($srcpackage_ver) {
+		# not set if user only specified a package name
+		$percent{SRCPACKAGE_VERSION} = $srcpackage_ver;
+	}
+
 	if ($chroot == 0) {
 		my $chroot_dir = $self->get('Session')->get('Location');
 		$percent{r}                 = $chroot_dir;
@@ -1994,9 +2041,9 @@ sub run_lintian {
 	if ($?) {
 		my $status = $? >> 8;
 		my $why    = "unknown reason";
-		$self->set('Lintian Reason', 'fail') if ($status == 1);
-		$why = "runtime error"               if ($status == 2);
-		$why = "policy violation"            if ($status == 1);
+		$self->set('Lintian Reason', 'fail') if ($status == 2);
+		$why = "runtime error"               if ($status == 1);
+		$why = "policy violation"            if ($status == 2);
 		$why = "received signal " . $? & 127 if ($? & 127);
 		$self->log_error("Lintian run failed ($why)\n");
 
@@ -2127,11 +2174,14 @@ sub run_autopkgtest {
 	# be part of the .changes file and thus, the .dsc has to be passed to
 	# autopkgtest in addition to the .changes file.
 	if (!$self->get_conf('BUILD_SOURCE')) {
-		my $dsc = $self->get('DSC');
-		# If the source package was downloaded by sbuild, then the .dsc
-		# and the files it references have to be made available to the
-		# host
-		if (!-f $dsc || !-r $dsc) {
+		my $dsc;
+		if ($self->get('DSC Orig') =~ m/\.dsc$/) {
+			# sbuild got passed a dsc file from the outside
+			$dsc = Cwd::abs_path($self->get('DSC'));
+		} else {
+			$dsc = $self->get('DSC');
+			# sbuild got passed a source package name and downloaded that
+			# itself, so it must be made available to the host
 			my $build_dir = $self->get('Build Dir');
 			$tmpdir = mkdtemp("/tmp/tmp.sbuild.XXXXXXXXXX");
 			if (!$session->copy_from_chroot("$build_dir/$dsc", "$tmpdir/$dsc"))
@@ -2450,6 +2500,19 @@ sub build {
 		}
 	} else {
 		$self->log_subsubsection("Check unpacked source");
+		if (   $self->get_conf('CHROOT_MODE') eq 'schroot'
+			&& $self->get_conf('BUILD_PATH') eq '/build/reproducible-path'
+			&& $self->get_conf('PURGE_BUILD_DIRECTORY') ne 'always') {
+			$session->run_command({
+				COMMAND => ['mountpoint', '-q', '/build'],
+				USER    => 'root'
+			});
+			if ($? == 0) {
+				$self->log_warning(
+"The unpacked source directory already exists, you are using schroot mode, PURGE_BUILD_DIRECTORY is not 'always' and /build is a mountpoint. To prevent clobbering an existing unpacked source directory, either:\n - use a randomized build path by setting \$build_path = undef;\n - purge the build directory by setting \$purge_build_directory = 'always'\n - avoid persistent mount on /build\n - switch from schroot mode to unshare mode by using \$chroot_mode = 'unshare';\n"
+				);
+			}
+		}
 		# check if the unpacked tree is really the version we need
 		my $clog = $session->read_command({
 			COMMAND  => ['dpkg-parsechangelog'],
@@ -2476,13 +2539,24 @@ sub build {
 	}
 
 	{
-		$session->run_command({
-			COMMAND  => ['dpkg-buildtree', 'is-rootless'],
-			USER     => 'root',
-			PRIORITY => 0,
-			DIR      => $dscdir
-		});
-		if ($? != 0) {
+		my $install_fakeroot = 0;
+		# is-rootless was added in 1.22.12
+		my $dpkg_version_ok = Dpkg::Version->new("1.22.12");
+		if ($self->get('Dpkg Version') >= $dpkg_version_ok) {
+			$session->run_command({
+				COMMAND  => ['dpkg-buildtree', 'is-rootless'],
+				USER     => 'root',
+				PRIORITY => 0,
+				DIR      => $dscdir
+			});
+			if ($? != 0) {
+				$install_fakeroot = 1;
+			}
+		} else {
+			$install_fakeroot = 1;
+		}
+
+		if ($install_fakeroot) {
 			$self->log_subsubsection("Install fakeroot");
 			$resolver->add_dependencies('FAKEROOT', 'fakeroot:native');
 			if (!$resolver->install_deps('fakeroot', 'FAKEROOT')) {
@@ -2492,6 +2566,18 @@ sub build {
 					failstage => "install-deps"
 				);
 			}
+		}
+	}
+
+	if ($self->get_conf('CLEAN_APT_CACHE')) {
+		$self->log_subsubsection("clean up apt cache");
+		$session->run_command({
+			COMMAND => ["apt-get", "distclean"],
+			USER    => 'root',
+		});
+		if ($?) {
+			$self->log_error("cleaning the apt cache failed with $?\n");
+		   # Don't fail as distclean was only introduced in apt 2.7.8 (trixie).
 		}
 	}
 
@@ -2610,24 +2696,32 @@ sub build {
 			);
 		}
 		if (defined $self->get_conf('BIN_NMU_CHANGELOG')) {
+			# Use the changelog entry supplied via --binNMU-changelog
 			my $clogentry = $self->get_conf('BIN_NMU_CHANGELOG');
 			# trim leading and trailing whitespace and linebreaks
 			$clogentry =~ s/^\s+|\s+$//g;
 			print $clogpipe $clogentry . "\n\n";
 		} else {
+			# Craft our own debian/changelog entry
 			if (!$self->get_conf('MAINTAINER_NAME')) {
 				Sbuild::Exception::Build->throw(
 					error => "No maintainer specified.",
 					info  =>
-'When making changelog additions for a binNMU or appending a version suffix, a maintainer must be specified for the changelog entry e.g. using $maintainer_name, $uploader_name or $key_id, (or the equivalent command-line options)',
+'When making changelog additions for a binNMU or appending a version suffix, a maintainer must be specified for the changelog entry e.g. using $maintainer_name (or the --maintainer option)',
 					failstage => "check-space"
 				);
 			}
 
 			$dists = $self->get_conf('DISTRIBUTION');
 
-			print $clogpipe
-			  "$name ($NMUversion) $dists; urgency=low, binary-only=yes\n\n";
+			print $clogpipe "$name ($NMUversion) $dists; urgency=low";
+			if ((defined $self->get_conf('BIN_NMU_VERSION'))
+				&& $self->get_conf('BIN_NMU_VERSION')) {
+				# Do not make it binary-only=yes if --binNMU=0.
+				# Only if BIN_NMU_VERSION is defined and neither empty nor
+				# zero is the +bN suffix appended.
+				print $clogpipe ", binary-only=yes\n\n";
+			}
 			if ($self->get_conf('APPEND_TO_VERSION')) {
 				print $clogpipe "  * Append ",
 				  $self->get_conf('APPEND_TO_VERSION'),
@@ -2642,22 +2736,22 @@ sub build {
 			}
 			print $clogpipe "\n";
 
-	# Earlier implementations used the date of the last changelog
-	# entry for the new entry so that Multi-Arch:same packages would
-	# be co-installable (their shared changelogs had to match). This
-	# is not necessary anymore as binNMU changelogs are now written
-	# into architecture specific paths. Re-using the date of the last
-	# changelog entry has the disadvantage that this will effect
-	# SOURCE_DATE_EPOCH which in turn will make the timestamps of the
-	# files in the new package equal to the last version which can
-	# confuse backup programs.  By using the build date for the new
-	# binNMU changelog timestamp we make sure that the timestamps of
-	# changed files inside the new package advanced in comparison to
-	# the last version.
-	#
-	# The timestamp format has to follow Debian Policy §4.4
-	#   https://www.debian.org/doc/debian-policy/ch-source.html#s-dpkgchangelog
-	# which is the same format as `date -R`
+			# Earlier implementations used the date of the last changelog
+			# entry for the new entry so that Multi-Arch:same packages would
+			# be co-installable (their shared changelogs had to match). This
+			# is not necessary anymore as binNMU changelogs are now written
+			# into architecture specific paths. Re-using the date of the last
+			# changelog entry has the disadvantage that this will effect
+			# SOURCE_DATE_EPOCH which in turn will make the timestamps of the
+			# files in the new package equal to the last version which can
+			# confuse backup programs.  By using the build date for the new
+			# binNMU changelog timestamp we make sure that the timestamps of
+			# changed files inside the new package advanced in comparison to
+			# the last version.
+			#
+			# The timestamp format has to follow Debian Policy §4.4 which is
+			# the same format as `date -R`
+
 			my $date;
 			if (defined $self->get_conf('BIN_NMU_TIMESTAMP')) {
 				if ($self->get_conf('BIN_NMU_TIMESTAMP') =~ /^\+?[1-9]\d*$/) {
@@ -2862,6 +2956,29 @@ sub build {
 			if ($? != 0) {
 				$dpkg_build_user = "root";
 			}
+		} else {
+			# temporary detect R³ manually until all affected
+			# packages have been rebuild with a new dpkg.
+			# This does not catch cases like dpkg-build-api (= 1)
+			# so the dpkg-buildtree version above is more generic
+			# but not always available.
+			my $F = $session->get_read_file_handle("$dscdir/debian/control");
+			if (!$F) {
+				$self->log_error(
+					"cannot get read file handle for $dscdir/debian/control\n"
+				);
+				Sbuild::Exception::Build->throw(
+					error =>
+					  "cannot get read file handle for $dscdir/debian/control",
+					failstage => "parse-control"
+				);
+			}
+			while (my $line = <$F>) {
+				if ($line =~ /^Rules-Requires-Root:\s*binary-targets/i) {
+					$dpkg_build_user = "root";
+				}
+			}
+			close $F;
 		}
 	}
 
@@ -3055,7 +3172,10 @@ sub build {
 		return 0;
 	}
 
-	$self->log_subsection_t("Changes", time);
+	if (!grep { $_ eq "changes" } @{ $self->get_conf('LOG_HIDDEN_SECTIONS') })
+	{
+		$self->log_subsection_t("Changes", time);
+	}
 
 	# we use an anonymous subroutine so that the referenced variables are
 	# automatically rebound to their current values
@@ -3097,7 +3217,10 @@ sub build {
 				}
 			}
 		} else {
-			$pchanges->output(\*STDOUT);
+			if (!grep { $_ eq "changes" }
+				@{ $self->get_conf('LOG_HIDDEN_SECTIONS') }) {
+				$pchanges->output(\*STDOUT);
+			}
 			$pchanges->output(\*$F2);
 
 			close($F2);
@@ -3132,7 +3255,10 @@ sub build {
 	my @cfiles;
 	if ($session->test_regular_file_readable("$build_dir/$changes")) {
 		my (@do_dists, @saved_dists);
-		$self->log_subsubsection("$changes:");
+		if (!grep { $_ eq "changes" }
+			@{ $self->get_conf('LOG_HIDDEN_SECTIONS') }) {
+			$self->log_subsubsection("$changes:");
+		}
 
 		my $pchanges = &$copy_changes($changes);
 		$self->set('Changes File', $self->get_conf('BUILD_DIR') . "/$changes");
@@ -3188,45 +3314,52 @@ sub build {
 		my $pchanges = &$copy_changes($so_changes);
 	}
 
-	$self->log_subsection_t("Buildinfo", time);
+	if (!grep { $_ eq "buildinfo" }
+		@{ $self->get_conf('LOG_HIDDEN_SECTIONS') }) {
+		$self->log_subsection_t("Buildinfo", time);
 
-	foreach (@cfiles) {
-		my $deb = "$build_dir/$_";
-		next if $deb !~ /\.buildinfo$/;
-		my $buildinfo = $session->read_file($deb);
-		if (!$buildinfo) {
-			$self->log_error("Cannot read $deb\n");
-		} else {
-			$self->log($buildinfo);
-			$self->log("\n");
+		foreach (@cfiles) {
+			my $deb = "$build_dir/$_";
+			next if $deb !~ /\.buildinfo$/;
+			my $buildinfo = $session->read_file($deb);
+			if (!$buildinfo) {
+				$self->log_error("Cannot read $deb\n");
+			} else {
+				$self->log($buildinfo);
+				$self->log("\n");
+			}
 		}
 	}
 
-	$self->log_subsection_t("Package contents", time);
+	if (!grep { $_ eq "contents" } @{ $self->get_conf('LOG_HIDDEN_SECTIONS') })
+	{
+		$self->log_subsection_t("Package contents", time);
 
-	my @debcfiles = @cfiles;
-	foreach (@debcfiles) {
-		my $deb = "$build_dir/$_";
-		next if $deb !~ /(\Q$host_arch\E|all)\.(udeb|deb)$/;
+		my @debcfiles = @cfiles;
+		foreach (@debcfiles) {
+			my $deb = "$build_dir/$_";
+			next if $deb !~ /(\Q$host_arch\E|all)\.(udeb|deb)$/;
 
-		$self->log_subsubsection("$_");
-		my $dpkg_info
-		  = $session->read_command({ COMMAND => ["dpkg", "--info", $deb] });
-		if (!$dpkg_info) {
-			$self->log_error("Can't spawn dpkg: $! -- can't dump info\n");
-		} else {
-			$self->log($dpkg_info);
+			$self->log_subsubsection("$_");
+			my $dpkg_info
+			  = $session->read_command(
+				{ COMMAND => ["dpkg", "--info", $deb] });
+			if (!$dpkg_info) {
+				$self->log_error("Can't spawn dpkg: $! -- can't dump info\n");
+			} else {
+				$self->log($dpkg_info);
+			}
+			$self->log("\n");
+			my $dpkg_contents = $session->read_command({
+					COMMAND =>
+					  ["sh", "-c", "dpkg --contents $deb 2>&1 | sort -k6"] });
+			if (!$dpkg_contents) {
+				$self->log_error("Can't spawn dpkg: $! -- can't dump info\n");
+			} else {
+				$self->log($dpkg_contents);
+			}
+			$self->log("\n");
 		}
-		$self->log("\n");
-		my $dpkg_contents = $session->read_command({
-				COMMAND => ["sh", "-c", "dpkg --contents $deb 2>&1 | sort -k6"]
-			});
-		if (!$dpkg_contents) {
-			$self->log_error("Can't spawn dpkg: $! -- can't dump info\n");
-		} else {
-			$self->log($dpkg_contents);
-		}
-		$self->log("\n");
 	}
 
 	foreach (@cfiles) {
@@ -3606,30 +3739,56 @@ sub build_log_colour {
 	}
 }
 
-sub open_build_log {
+# Define, and return the full path of the log file (on the host), and
+# store its basename (to support %SBUILD_LOG_BASENAME).
+# The format of the basename is:
+#    %SRCPACKAGE[_VERSION]_%SBUILD_HOST_ARCH-STARTTIME[.build]
+# where:
+#    START_TIME is when the build started (YYYY-MM-DDTHH:MM:SS<TZ>)
+#    %SRCPACKAGE[_VERSION] is the source package being built: if this
+#     is not defined then this function returns undef.
+# The source VERSION is included if known (omitted if the user only
+# specified a package to download), and the '.build' extension is
+# omitted in buildd mode.
+sub log_file {
 	my $self = shift;
 
-	my $date = strftime_c "%FT%TZ", gmtime($self->get('Pkg Start Time'));
+	my $date = strftime_c $self->get_conf('LOG_FILENAME_TIMESTAMP_FORMAT'),
+	  gmtime($self->get('Pkg Start Time'));
+	my $filename = $self->get_conf('LOG_DIR') . '/';
+	my $basename = "";
+
+	# we might not know the pkgname_ver string if the user only specified a
+	# package name without version
+	if ($self->get('Package_SVersion')) {
+		$basename .= $self->get('Package_SVersion');
+	} else {
+		if (!defined $self->get('Package')) {
+			warn "W: source package name is not defined";
+			return undef;
+		}
+		$basename .= $self->get('Package');
+	}
+	$basename .= '_' . $self->get('Host Arch') . "-$date";
+	$basename .= ".build" if $self->get_conf('SBUILD_MODE') ne 'buildd';
+
+	$self->set('Log File Basename', $basename);
+	$filename .= $basename;
+	return $filename;
+}
+
+sub open_build_log {
+	my $self = shift;
 
 	my $filter_prefix = '__SBUILD_FILTER_' . $$ . ':';
 	$self->set('FILTER_PREFIX', $filter_prefix);
 	my $colour_prefix = '__SBUILD_COLOUR_' . $$ . ':';
 	$self->set('COLOUR_PREFIX', $colour_prefix);
 
-	my $filename = $self->get_conf('LOG_DIR') . '/';
-	# we might not know the pkgname_ver string if the user only specified a
-	# package name without version
-	if ($self->get('Package_SVersion')) {
-		$filename .= $self->get('Package_SVersion');
-	} else {
-		if (!defined $self->get('Package')) {
-			warn "W: source package name is not defined";
-			return 0;
-		}
-		$filename .= $self->get('Package');
+	my $filename = $self->log_file();
+	if (!$filename) {
+		return 0;
 	}
-	$filename .= '_' . $self->get('Host Arch') . "-$date";
-	$filename .= ".build" if $self->get_conf('SBUILD_MODE') ne 'buildd';
 
 	open($saved_stdout, ">&STDOUT") or warn "Can't redirect stdout\n";
 	open($saved_stderr, ">&STDERR") or warn "Can't redirect stderr\n";
@@ -3813,17 +3972,20 @@ sub close_build_log {
 		$self->set_status('failed');
 	}
 
-	$self->log_subsection_t('Summary', time);
-	$self->generate_stats();
-	$self->log_stats();
+	if (!grep { $_ eq "summary" } @{ $self->get_conf('LOG_HIDDEN_SECTIONS') })
+	{
+		$self->log_subsection_t('Summary', time);
+		$self->generate_stats();
+		$self->log_stats();
 
-	$self->log_sep();
-	$self->log("Finished at ${date}\n");
-	$self->log(
-		sprintf(
-			"Build needed %02d:%02d:%02d, %s disk space\n",
-			$hours, $minutes, $seconds, $space
-		));
+		$self->log_sep();
+		$self->log("Finished at ${date}\n");
+		$self->log(
+			sprintf(
+				"Build needed %02d:%02d:%02d, %s disk space\n",
+				$hours, $minutes, $seconds, $space
+			));
+	}
 
 	if ($self->get_status() eq "successful") {
 		if (length $self->get_conf('KEY_ID')) {

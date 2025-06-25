@@ -61,7 +61,7 @@ check_group_membership()
 if (!$conf->get('MAINTAINER_NAME')
 	&& ($conf->get('BIN_NMU') || $conf->get('APPEND_TO_VERSION'))) {
 	die
-"A maintainer name, uploader name or key ID must be specified in .sbuildrc,\nor use -m, -e or -k, when performing a binNMU or appending a version suffix\n";
+"A maintainer name must be specified in .sbuildrc,\nor use --maintainer when performing a binNMU or appending a version suffix\n";
 }
 
 # default umask for Debian
@@ -269,6 +269,9 @@ sub create_source_package ($) {
 	push @dpkg_source_before, @{ $conf->get('DPKG_SOURCE_OPTIONS') }
 	  if ($conf->get('DPKG_SOURCE_OPTIONS'));
 	push @dpkg_source_before, '.';
+	if ($conf->get('DEBUG')) {
+		print STDERR ("D: running " . (join " ", @dpkg_source_before) . "\n");
+	}
 	system(@dpkg_source_before);
 
 	if ($?) {
@@ -281,7 +284,8 @@ sub create_source_package ($) {
 		system('dpkg-buildpackage', '--target', 'clean');
 		if ($?) {
 			Sbuild::Exception::Build->throw(
-				error     => "Failed to clean source directory $dir ($dsc)",
+				error =>
+"Failed to clean source directory $dir ($dsc)\nI: use sbuild --no-clean-source to skip the cleanup",
 				failstage => "pack-source"
 			);
 		}
@@ -290,6 +294,9 @@ sub create_source_package ($) {
 	push @dpkg_source_command, @{ $conf->get('DPKG_SOURCE_OPTIONS') }
 	  if ($conf->get('DPKG_SOURCE_OPTIONS'));
 	push @dpkg_source_command, '.';
+	if ($conf->get('DEBUG')) {
+		print STDERR ("D: running " . (join " ", @dpkg_source_command) . "\n");
+	}
 	system(@dpkg_source_command);
 	if ($?) {
 		Sbuild::Exception::Build->throw(
@@ -301,6 +308,9 @@ sub create_source_package ($) {
 	push @dpkg_source_after, @{ $conf->get('DPKG_SOURCE_OPTIONS') }
 	  if ($conf->get('DPKG_SOURCE_OPTIONS'));
 	push @dpkg_source_after, '.';
+	if ($conf->get('DEBUG')) {
+		print STDERR ("D: running " . (join " ", @dpkg_source_after) . "\n");
+	}
 	system(@dpkg_source_after);
 	if ($?) {
 		Sbuild::Exception::Build->throw(

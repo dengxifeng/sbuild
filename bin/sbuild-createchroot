@@ -233,6 +233,9 @@ exit 1 if !defined($conf);
 my $options = Options->new($conf, "sbuild-createchroot", "8");
 exit 1 if !defined($options);
 
+print "Note that this tool is only useful for the schroot backend.\n";
+print "Debian buildds have switched to the unshare backend in 2024.\n";
+
 usage_error("sbuild-createchroot", "Incorrect number of options")
   if (@ARGV < 2 || @ARGV > 4);
 

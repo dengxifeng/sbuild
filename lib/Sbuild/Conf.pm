@@ -91,25 +91,6 @@ sub setup ($) {
 		  if !-d $directory;
 	};
 
-	my $validate_append_version = sub {
-		my $conf  = shift;
-		my $entry = shift;
-
-		if (   defined($conf->get('APPEND_TO_VERSION'))
-			&& $conf->get('APPEND_TO_VERSION')
-			&& $conf->get('BUILD_SOURCE') != 0) {
-			# See <http://bugs.debian.org/475777> for details
-			die
-"The --append-to-version option is incompatible with a source upload\n";
-		}
-
-		if (   $conf->get('BUILD_SOURCE')
-			&& $conf->get('BIN_NMU')) {
-			print STDERR "Not building source package for binNMU\n";
-			$conf->_set_value('BUILD_SOURCE', 0);
-		}
-	};
-
 	my $set_signing_option = sub {
 		my $conf  = shift;
 		my $entry = shift;
@@ -135,7 +116,7 @@ sub setup ($) {
 			GROUP   => 'Chroot options',
 			DEFAULT => undef,
 			HELP    =>
-			  'Default chroot (defaults to distribution[-arch][-sbuild])',
+'Default chroot (defaults to distribution[-arch][-sbuild]). In unshare mode, this setting is used to decide the name of the tarball in ~/.cache/sbuild. This setting does not influence what options are used to create the chroot in unshare mode (unless as the very last fallback for $unshare_mmdebstrap_extra_args). Use the distribution name (either in debian/changelog or by using --dist) for that.',
 			CLI_OPTIONS => ['-c', '--chroot']
 		},
 		'BUILD_ARCH_ALL' => {
@@ -200,14 +181,6 @@ sub setup ($) {
 			HELP =>
 'Build profiles. Separated by spaces. Defaults to the value of the DEB_BUILD_PROFILES environment variable when building natively and to the cross and nocheck profiles when cross-building.',
 			CLI_OPTIONS => ['--profiles']
-		},
-		'NOLOG' => {
-			TYPE        => 'BOOL',
-			VARNAME     => 'nolog',
-			GROUP       => 'Logging options',
-			DEFAULT     => 0,
-			HELP        => 'Disable use of log file',
-			CLI_OPTIONS => ['-n', '--nolog']
 		},
 		'SUDO' => {
 			TYPE    => 'STRING',
@@ -290,8 +263,10 @@ sub setup ($) {
 			VARNAME => 'unshare_tmpdir_template',
 			GROUP   => 'Chroot options (unshare)',
 			DEFAULT => "$TMPDIR/tmp.sbuild.XXXXXXXXXX",
-			HELP    =>
-'Template used to create the temporary unpack directory for the unshare chroot mode.'
+			EXAMPLE => '# Choose /var/tmp if /tmp is too small
+$unshare_tmpdir_template = \'/var/tmp/tmp.sbuild.XXXXXXXXXX\'',
+			HELP =>
+'Template used to create the temporary unpack directory for the unshare chroot mode. Uses $TMPDIR if set and /tmp otherwise. In unshare mode, all components of the path need to be accessible by the unshared user (world execute permissions). In unshare mode, the unshared user needs to have write permissions to this directory.'
 			# CLI_OPTIONS => ['--unshare-tmpdir-template']
 		},
 		'UNSHARE_BIND_MOUNTS' => {
@@ -449,13 +424,12 @@ $unshare_mmdebstrap_extra_args = [
 			VARNAME => 'unshare_mmdebstrap_distro_mangle',
 			GROUP   => 'Chroot options (unshare)',
 			DEFAULT => [
-				qr/^(experimental|rc-buggy|UNRELEASED|UNRELEASED.*)$/ =>
-				  'unstable',
-				qr/^(.*)-backports$/ => '$1',
-				qr/^(.*)-security$/  => '$1',
+				qr/^(experimental|rc-buggy|UNRELEASED.*)$/ => 'unstable',
+				qr/^(.*)-backports$/                       => '$1',
+				qr/^(.*)-security$/                        => '$1',
 			],
 			HELP =>
-'The distribution you want to build for might be an "overlay" for another distribution. For example if you build for stable-backports, you want to create a chroot for stable and then add backports or to build for experimental you want to build for unstable and then add experimental on top. This option allows one to perform this name mangling from distribution name to desired base distribution. The option array is given as substitution pairs. The first regex which matches is applied and the remaining regexes are skipped.',
+'The distribution you want to build for might be an "overlay" for another distribution. For example if you build for stable-backports, you want to create a chroot for stable and then add backports or to build for experimental you want to build for unstable and then add experimental on top. This option allows one to perform this name mangling from distribution name to desired base distribution. The option array is given as substitution pairs. The first regex which matches is applied and the remaining regexes are skipped. If instead you want to define an alias of one name to another like the "aliases" schroot configuration option or symlinks in unshare mode, use the $chroot_aliases option instead. This option is an array instead of a hash because the order of entries matters.',
 			EXAMPLE =>
 "\$unshare_mmdebstrap_distro_mangle = [qr/(.*)-armhf\$/ => '\$1-arm64']"
 		},
@@ -658,6 +632,14 @@ $unshare_mmdebstrap_extra_args = [
 			DEFAULT => ['-us', '-uc'],
 			HELP    => 'Additional signing options for dpkg-buildpackage'
 		},
+		'NOLOG' => {
+			TYPE        => 'BOOL',
+			VARNAME     => 'nolog',
+			GROUP       => 'Logging options',
+			DEFAULT     => 0,
+			HELP        => 'Disable use of log file',
+			CLI_OPTIONS => ['-n', '--nolog']
+		},
 		'LOG_DIR' => {
 			TYPE    => 'STRING',
 			VARNAME => 'log_dir',
@@ -687,6 +669,15 @@ $unshare_mmdebstrap_extra_args = [
 			},
 			HELP =>
 'Directory for storing build logs.  This defaults to \'.\' when SBUILD_MODE is set to \'user\' (the default), and to \'$HOME/logs\' when SBUILD_MODE is set to \'buildd\'.'
+		},
+		'LOG_FILENAME_TIMESTAMP_FORMAT' => {
+			TYPE    => 'STRING',
+			VARNAME => 'log_filename_timestamp_format',
+			GROUP   => 'Logging options',
+			DEFAULT => "%FT%TZ",
+			HELP    =>
+			  'Set the format of the timestamp used in the build log filename',
+			CLI_OPTIONS => ['--log-filename-ts-format']
 		},
 		'LOG_COLOUR' => {
 			TYPE    => 'BOOL',
@@ -731,6 +722,15 @@ $unshare_mmdebstrap_extra_args = [
 
 				return $log_dir_available;
 			}
+		},
+		'LOG_HIDDEN_SECTIONS' => {
+			TYPE    => 'ARRAY:STRING',
+			VARNAME => 'log_hidden_sections',
+			GROUP   => 'Logging options',
+			DEFAULT => [],
+			HELP    =>
+'Log sections to prevent from being printed to standard output. Supported section names that can be hidden are: postbuild, cleanup, changes, buildinfo, contents and summary.',
+			CLI_OPTIONS => ['--hide-log-sections'],
 		},
 		'MAILTO' => {
 			TYPE    => 'STRING',
@@ -914,8 +914,10 @@ $unshare_mmdebstrap_extra_args = [
 				die "Bad chroot mode \'"
 				  . $conf->get('CHROOT_MODE')
 				  . "\'"
-				  if !isin($conf->get('CHROOT_MODE'),
-					qw(schroot sudo autopkgtest unshare));
+				  if !isin(
+					$conf->get('CHROOT_MODE'),
+					qw(schroot autopkgtest unshare)
+				  );
 				if (!defined($conf->_get($entry->{'NAME'}))) {
 					my $config_path = '~/.config/sbuild/config.pl';
 					if (length($ENV{'XDG_CONFIG_HOME'})) {
@@ -949,13 +951,22 @@ $unshare_mmdebstrap_extra_args = [
 			TYPE    => 'HASH:STRING',
 			VARNAME => 'chroot_aliases',
 			GROUP   => 'Chroot options',
+			# This list should not contain entries that might be valid
+			# chroot names as otherwise a user of the schroot backend
+			# will no longer be able to use chroots named that way as their
+			# names would get mapped to different ones unless they change
+			# the default mapping in their ~/.config/sbuild/config.pl
+			# Only 1.3% of packages in the archive use 'sid' in d/changelog
+			# anyways. Users of the unshare backend can either
+			#  - live with sbuild managing a separate 'sid' chroot
+			#  - change this mapping in their ~/.config/sbuild/config.pl
+			#  - put a symlink into ~/.cache/sbuild
 			DEFAULT => {
 				"UNRELEASED" => "unstable",
-				"sid"        => "unstable",
 				"rc-buggy"   => "experimental"
 			},
 			HELP =>
-'A mapping of distribution names to their aliases which will be used to look up chroots. This is similar to the "aliases" schroot configuration option.'
+'A mapping of distribution names to their aliases which will be used to look up chroots. This is similar to the "aliases" schroot configuration option. With the unshare backend, this has a similar effect as placing a symlink into ~/.cache/sbuild. Use the $unshare_mmdebstrap_distro_mangle option instead of this option if you want to declare a mapping from an "overlay" distribution (like experimental or backcports) to its base. This option is a hash because the order of its entries does not matter. Note, that if you are using unshare mode, you might still need an entry in $unshare_mmdebstrap_distro_mangle in addition to an entry in this option because this option only influences the chroot lookup. The distribution name passed to mmdebstrap is not influenced by this option.'
 		},
 		'CHROOT_SPLIT' => {
 			TYPE    => 'BOOL',
@@ -964,6 +975,14 @@ $unshare_mmdebstrap_extra_args = [
 			DEFAULT => 0,
 			HELP    =>
 'Run in split mode?  In split mode, apt-get and dpkg are run on the host system, rather than inside the chroot.'
+		},
+		'CLEAN_APT_CACHE' => {
+			TYPE    => 'BOOL',
+			VARNAME => 'clean_apt_cache',
+			GROUP   => 'Build options',
+			DEFAULT => 0,
+			HELP    =>
+'Run apt-get distclean before the build to clean the apt package cache if the command is available. This makes sure that the build environment is not polluted by extra information but means that you need to run apt update before manually installing packages for debugging. You can disable this to save the extra call but remember to not use the information from the apt cache. Also note that this silently files when the command is not available to be compatible with older releases.'
 		},
 		'CHECK_SPACE' => {
 			TYPE    => 'BOOL',
@@ -999,8 +1018,16 @@ $unshare_mmdebstrap_extra_args = [
 			VARNAME => 'build_path',
 			GROUP   => 'Build options',
 			DEFAULT => '/build/reproducible-path',
-			HELP    =>
-'This option allows one to specify a custom path where the package is built inside the chroot. The sbuild user in the chroot must have permissions to create the path. Common writable locations are subdirectories of /tmp or /build. Using /tmp might be dangerous, because (depending on the chroot backend) the /tmp inside the chroot might be a world writable location that can be accessed by processes outside the chroot. The directory /build can only be accessed by the sbuild user and group and should be a safe location. The buildpath must be an empty directory because the last component of the path will be removed after the build is finished. Notice that depending on the chroot backend (see CHROOT_MODE), some locations inside the chroot might be bind mounts that are shared with other sbuild instances. You must avoid using these shared locations as the build path or otherwise concurrent runs of sbuild will likely fail. With the default schroot chroot backend, the directory /build is shared between multiple schroot sessions. You can change this behaviour in /etc/schroot/sbuild/fstab. The behaviour of other chroot backends will vary. To let sbuild choose a random build location of the format /build/packagename-XXXXXX/packagename-version/ where XXXXXX is a random ascii string, set this variable to "undef" or the empty string.',
+			CHECK   => sub {
+				my $conf  = shift;
+				my $entry = shift;
+				my $key   = $entry->{'NAME'};
+				if ($conf->get($key) !~ /^($|\/)/) {
+					die "BUILD_PATH must be an absolute path";
+				}
+			},
+			HELP =>
+'This option allows one to specify a custom path where the package is built inside the chroot. The sbuild user in the chroot must have permissions to create the path. Common writable locations are subdirectories of /tmp or /build. Using /tmp might be dangerous, because (depending on the chroot backend) the /tmp inside the chroot might be a world writable location that can be accessed by processes outside the chroot. The directory /build can only be accessed by the sbuild user and group and should be a safe location. The buildpath must be an empty directory because the last component of the path will be removed after the build is finished. Notice that depending on the chroot backend (see CHROOT_MODE), some locations inside the chroot might be bind mounts that are shared with other sbuild instances. You must avoid using these shared locations as the build path or otherwise concurrent runs of sbuild will likely fail. With the default schroot chroot backend, the directory /build is shared between multiple schroot sessions. You can change this behaviour in /etc/schroot/sbuild/fstab. The behaviour of other chroot backends will vary. To let sbuild choose a random build location of the format /build/packagename-XXXXXX/packagename-version/ where XXXXXX is a random ascii string, set this variable to the empty string.',
 			CLI_OPTIONS => ['--build-path']
 		},
 		'DSC_DIR' => {
@@ -1287,7 +1314,6 @@ $crossbuild_core_depends = {
 			VARNAME => 'build_source',
 			GROUP   => 'Build options',
 			DEFAULT => 0,
-			CHECK   => $validate_append_version,
 			HELP    =>
 'By default, do not build a source package (binary only build).  Set to 1 to force creation of a source package, but note that this is inappropriate for binary NMUs, where the option will always be disabled.',
 			CLI_OPTIONS => ['-s', '--source', '--no-source']
@@ -1306,7 +1332,6 @@ $crossbuild_core_depends = {
 			VARNAME     => 'bin_nmu',
 			GROUP       => 'Build options',
 			DEFAULT     => undef,
-			CHECK       => $validate_append_version,
 			HELP        => 'Binary NMU changelog entry.',
 			CLI_OPTIONS => ['--make-binNMU']
 		},
@@ -1332,7 +1357,6 @@ $crossbuild_core_depends = {
 			VARNAME => 'append_to_version',
 			GROUP   => 'Build options',
 			DEFAULT => undef,
-			CHECK   => $validate_append_version,
 			HELP    =>
 'Suffix to append to version number.  May be useful for derivative distributions.',
 			CLI_OPTIONS => ['--append-to-version']

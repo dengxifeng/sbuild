@@ -125,7 +125,7 @@ sub init_allowed_keys {
 			DEFAULT => undef,
 			SET     => $set_distribution,
 			HELP    =>
-'Default distribution.  By default, no distribution is defined, and the user must specify it with the -d option.  However, a default may be configured here if desired.  Users must take care not to upload to the wrong distribution when this option is set, for example experimental packages will be built for upload to unstable when this is not what is required.',
+'Default distribution.  By default, no distribution is defined, and the user must specify it with the -d option.  However, a default may be configured here if desired.  Users must take care not to upload to the wrong distribution when this option is set, for example experimental packages will be built for upload to unstable when this is not what is required. In unshare mode, this setting controls how the chroot tarball is created as rules like $unshare_mmdebstrap_extra_args and $unshare_mmdebstrap_distro_mangle use the value of the distribution and not the chroot name.',
 			CLI_OPTIONS => ['-d', '--dist']
 		},
 		'OVERRIDE_DISTRIBUTION' => {

@@ -107,12 +107,7 @@ def get_qemu_base_args(image, guest_arch=None, boot="auto"):
         if host_arch == 'ppc64el':
             argv.append('-enable-kvm')
     elif guest_arch == 'arm64':
-        argv = [
-            'qemu-system-aarch64',
-            '-machine', 'virt',
-            '-drive',   'if=pflash,format=raw,unit=0,read-only=on,'
-                        'file=/usr/share/AAVMF/AAVMF_CODE.fd',
-        ]
+        argv = ['qemu-system-aarch64', '-machine', 'virt']
         if host_arch == 'arm64':
             argv.extend(['-cpu', 'host', '-enable-kvm'])
         else:
@@ -125,12 +120,7 @@ def get_qemu_base_args(image, guest_arch=None, boot="auto"):
                     '-enable-kvm'
                 ]
             else:
-                argv = ['qemu-system-arm']
-            argv.extend([
-                '-machine', 'virt',
-                '-drive',   'if=pflash,format=raw,unit=0,read-only=on,'
-                            'file=/usr/share/AAVMF/AAVMF32_CODE.fd',
-            ])
+                argv = ['qemu-system-arm', '-machine', 'virt']
 
     if boot == "auto":
         match guest_arch:

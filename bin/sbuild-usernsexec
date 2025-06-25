@@ -369,8 +369,13 @@ if (!defined ioctl(STDIN, $TIOCSCTTY, 0)) {
 }
 
 my $rootdir = shift @ARGV;
-my $user    = shift @ARGV;
-my $dir     = shift @ARGV;
+
+# make sure that our new mount namespace has an entry for / in /proc/mounts
+0 == system('mount', '-o', 'rbind', $rootdir, $rootdir)
+  or die "mount failed: $!";
+
+my $user = shift @ARGV;
+my $dir  = shift @ARGV;
 while (scalar @ARGV > 0) {
 	if ($ARGV[0] eq "--") {
 		shift @ARGV;
@@ -402,8 +407,11 @@ foreach my $dir ("dev", "etc") {
 }
 
 if ($disable_network) {
-	0 == system("ip", "link", "set", "lo", "up")
-	  or die "failed running ip: $!";
+	if (0 != system("ip", "link", "set", "lo", "up")) {
+		print STDERR
+"W: 'ip link set lo up' failed -- do you have the package iproute2 installed on the host outside the chroot?\n";
+		die "failed running ip: $!";
+	}
 	open my $handle, ">", "$rootdir/etc/resolv.conf"
 	  or die "opening /etc/resolv.conf failed: $!";
 	close $handle;
@@ -429,6 +437,7 @@ foreach my $f ("null", "zero", "full", "random", "urandom", "tty", "console") {
 	if (!-e "/dev/$f") {
 		warn
 		  "cannot bind-mount /dev/$f as it does not exist outside the chroot";
+		next;
 	}
 	if (!-e "$rootdir/dev/$f") {
 		open my $fh, '>', "$rootdir/dev/$f"
@@ -529,7 +538,7 @@ if (defined $ENV{'SBUILD_ENABLE_PIVOT_ROOT'}) {
 	chdir $dir or die "unable to chdir $dir: $!";
 } else {
 	chroot $rootdir or die "failed to chroot() to .: $!";
-	chdir $dir      or die "unable to chdir /: $!";
+	chdir $dir      or die "unable to chdir $dir: $!";
 }
 
 # Look up the uid and gid for $user without getpwnam as that could call into

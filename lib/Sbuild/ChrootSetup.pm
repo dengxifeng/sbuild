@@ -80,11 +80,11 @@ sub basesetup ($$) {
 			# only get run at initial chroot setup time.
 			if (
 				$session->useradd(
-					"--system",        '--home-dir',
-					'/var/lib/sbuild', '--no-create-home',
-					'--shell',         '/bin/bash',
-					'--gid',           'sbuild',
-					'--comment',       'Debian source builder,,,',
+					"--system",            '--home-dir',
+					'/sbuild-nonexistent', '--no-create-home',
+					'--shell',             '/bin/bash',
+					'--gid',               'sbuild',
+					'--comment',           'Debian source builder,,,',
 					$user
 				)
 			) {

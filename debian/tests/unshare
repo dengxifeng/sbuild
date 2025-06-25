@@ -230,7 +230,7 @@ cat << END > "${AUTOPKGTEST_TMP}/test-pkg-1.0/debian/source/format"
 3.0 (native)
 END
 
-mmdebstrap --mode=unshare --variant=apt \
+if ! mmdebstrap --mode=unshare --variant=apt \
 	--include=ca-certificates \
 	--architecture="$nativearch,$foreignarch" \
 	--debug \
@@ -239,7 +239,10 @@ mmdebstrap --mode=unshare --variant=apt \
 	--hook-dir=/usr/share/mmdebstrap/hooks/file-mirror-automount \
 	--skip=cleanup/apt/lists \
 	"" \
-	"${AUTOPKGTEST_TMP}/chroot.tar"
+	"${AUTOPKGTEST_TMP}/chroot.tar"; then
+	echo "Creating chroot with mmdebstrap failed: cannot continue test" >&2
+	exit 77
+fi
 
 env --chdir="${AUTOPKGTEST_TMP}/test-pkg-1.0/" dpkg-buildpackage --sign-keyfile="${AUTOPKGTEST_TMP}/key.asc" --build=full
 env --chdir="${AUTOPKGTEST_TMP}/test-pkg-1.0/" dpkg-buildpackage --sign-keyfile="${AUTOPKGTEST_TMP}/key.asc" --target=clean

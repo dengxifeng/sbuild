@@ -777,6 +777,12 @@ sub exec_command {
 		}
 	}
 
+	# $PATH is removed by the environment filter by default
+	# adding back a default so called commands find their executables.
+	if (!exists $ENV{"PATH"}) {
+		$ENV{PATH} = $self->get_conf('PATH');
+	}
+
 	my $chrootenv = $self->get('Defaults')->{'ENV'};
 	foreach (keys %$chrootenv) {
 		$ENV{$_} = $chrootenv->{$_};
@@ -832,7 +838,7 @@ sub lock_chroot {
 	my $self     = shift;
 	my $new_job  = shift;
 	my $new_pid  = shift;
-	my $new_user = shift;
+	my $new_user = quotemeta(shift);
 
 	my $lockfile      = '/var/lock/sbuild';
 	my $max_trys      = $self->get_conf('MAX_LOCK_TRYS');

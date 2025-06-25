@@ -75,7 +75,7 @@ sub setup ($) {
 			DEFAULT => 'upload'
 		},
 		'DUPLOAD_ARCHIVE_NAME' => {
-			DEFAULT => 'anonymous-ftp-master'
+			DEFAULT => 'debian-ftp'
 		},
 	);
 
