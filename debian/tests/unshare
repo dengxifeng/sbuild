@@ -253,7 +253,7 @@ run_sbuild() {
 	env --chdir="${AUTOPKGTEST_TMP}/$workingdir/" sbuild \
 		--no-source-only-changes --nolog \
 		--bd-uninstallable-explainer=apt \
-		--chroot="${AUTOPKGTEST_TMP}/chroot.tar" --chroot-mode=unshare \
+		--chroot="${AUTOPKGTEST_TMP}/chroot.tar" \
 		--keyid="sbuild fake uploader <fake-uploader@debian.org>" \
 		--pre-build-commands="echo %SBUILD_DSC > ${AUTOPKGTEST_TMP}/pre-build-commands.log" \
 		--no-run-lintian --no-run-autopkgtest \

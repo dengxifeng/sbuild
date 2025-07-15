@@ -1,3 +1,18 @@
+sbuild (0.89.4) unstable; urgency=medium
+
+    sbuild now uses the "unshare" backend by default (from "schroot"
+    previously).
+
+    If your system does not install Recommends: automatically, you
+    should at least install uidmap, iproute2 and mmdebstrap.
+
+    To restore the previous behaviour, make sure schroot is installed
+    and use this sbuild configuration:
+
+        $chroot_mode = 'schroot';
+
+ -- Chris Hofstaedtler <zeha@debian.org>  Sun, 10 Aug 2025 17:13:44 +0200
+
 sbuild (0.87.1) unstable; urgency=medium
 
     Default build path is /build/reproducible-path and switch off log

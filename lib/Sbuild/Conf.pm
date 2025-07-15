@@ -924,16 +924,6 @@ $unshare_mmdebstrap_extra_args = [
 						$config_path
 						  = $ENV{'XDG_CONFIG_HOME'} . '/sbuild/config.pl';
 					}
-					print STDERR
-"The Debian buildds switched to the \"unshare\" backend and sbuild will default to it in the future.\n";
-					print STDERR ("To start using \"unshare\" add this to "
-						  . "your `$config_path`:\n");
-					print STDERR "\t\$chroot_mode = \"unshare\";\n";
-					print STDERR ("If you want to keep the old \"schroot\" "
-						  . "mode even in the future, add the following to your `$config_path`:\n"
-					);
-					print STDERR "\t\$chroot_mode = \"schroot\";\n";
-					print STDERR "\t\$schroot = \"schroot\";\n";
 				}
 			},
 			DEFAULT => undef,
@@ -941,10 +931,10 @@ $unshare_mmdebstrap_extra_args = [
 				my $conf  = shift;
 				my $entry = shift;
 
-				return ($conf->_get($entry->{'NAME'}) // 'schroot');
+				return ($conf->_get($entry->{'NAME'}) // 'unshare');
 			},
 			HELP =>
-'Mechanism to use for chroot virtualisation.  Possible value are "schroot" (default), "sudo", "autopkgtest" and "unshare".',
+'Mechanism to use for chroot virtualisation.  Possible value are "schroot", "sudo", "autopkgtest" and "unshare" (default).',
 			CLI_OPTIONS => ['--chroot-mode']
 		},
 		'CHROOT_ALIASES' => {

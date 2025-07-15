@@ -135,7 +135,7 @@ echo "INFO: Displaying information about chroot '$chroot'"
 schroot --info "${chroot}"
 
 echo "INFO: Building package '$pkg' for release '$release'"
-runuser -u "$AUTOPKGTEST_NORMAL_USER" -- sbuild --verbose -A -d "$release" "$pkg" 2>&1
+runuser -u "$AUTOPKGTEST_NORMAL_USER" -- sbuild --chroot-mode=schroot --verbose -A -d "$release" "$pkg" 2>&1
 
 deb=$(ls ${pkg}_*"_${arch}.deb")
 
