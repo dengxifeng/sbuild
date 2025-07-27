@@ -33,7 +33,6 @@ Section: perl
 Depends: apt,
          apt-utils,
          dpkg-dev,
-         gnupg (>= 2.1),
          libdpkg-perl (>= 1.21.14),
          libexception-class-perl,
          libfilesys-df-perl,
