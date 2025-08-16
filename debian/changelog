@@ -1,3 +1,20 @@
+sbuild (0.89.3+deb13u1) trixie; urgency=medium
+
+  [ Richard Lewis ]
+  * man/sbuild.1.in: fix typo in markup
+
+  [ Hiraku Toyooka ]
+  * Allow BUILD_PATH being empty also in command line options
+
+  [ Jochen Sprickerhof ]
+  * Fix typo in help string
+  * Support UID in /etc/sub(u|g)id (Closes: #1110876)
+  * Fix build path permissions when building as root
+  * Always append newline in binNMU changelog.
+    Thanks to mjt (Closes: #1111776)
+
+ -- Jochen Sprickerhof <jspricke@debian.org>  Sat, 16 Aug 2025 09:00:34 +0200
+
 sbuild (0.89.3) unstable; urgency=medium
 
   [ Jochen Sprickerhof ]
