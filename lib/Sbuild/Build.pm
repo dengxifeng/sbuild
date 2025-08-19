@@ -2955,6 +2955,9 @@ sub build {
 			});
 			if ($? != 0) {
 				$dpkg_build_user = "root";
+				# root needs access to the build path
+				# this fixes the build of smartlist 3.15-28
+				$session->chmod($self->get_conf('BUILD_PATH'), "a+rx");
 			}
 		} else {
 			# temporary detect R³ manually until all affected
