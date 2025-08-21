@@ -2720,8 +2720,9 @@ sub build {
 				# Do not make it binary-only=yes if --binNMU=0.
 				# Only if BIN_NMU_VERSION is defined and neither empty nor
 				# zero is the +bN suffix appended.
-				print $clogpipe ", binary-only=yes\n\n";
+				print $clogpipe ", binary-only=yes";
 			}
+			print $clogpipe "\n\n";
 			if ($self->get_conf('APPEND_TO_VERSION')) {
 				print $clogpipe "  * Append ",
 				  $self->get_conf('APPEND_TO_VERSION'),
