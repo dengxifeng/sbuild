@@ -1,3 +1,10 @@
+sbuild (0.90.2) unstable; urgency=medium
+
+  * Always append newline in binNMU changelog.
+    Thanks to mjt (Closes: #1111776)
+
+ -- Jochen Sprickerhof <jspricke@debian.org>  Tue, 26 Aug 2025 13:31:30 +0200
+
 sbuild (0.90.1) unstable; urgency=medium
 
   * Fix build path permissions when building as root
