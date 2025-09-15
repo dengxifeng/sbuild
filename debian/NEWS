@@ -1,3 +1,11 @@
+sbuild (0.90.3) unstable; urgency=medium
+
+  The schroot related configuration has been split into the sbuild-schroot
+  package. Please make sure to install it if you still use it. Also consider
+  switching to the unshare version instead.
+
+ -- Jochen Sprickerhof <jspricke@debian.org>  Mon, 15 Sep 2025 15:58:22 +0200
+
 sbuild (0.90.0) unstable; urgency=medium
 
     sbuild now uses the "unshare" backend by default (from "schroot"

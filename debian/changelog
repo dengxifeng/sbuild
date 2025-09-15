@@ -1,3 +1,9 @@
+sbuild (0.90.3) UNRELEASED; urgency=medium
+
+  *
+
+ -- Jochen Sprickerhof <jspricke@debian.org>  Mon, 15 Sep 2025 21:05:02 +0200
+
 sbuild (0.90.2) unstable; urgency=medium
 
   * Always append newline in binNMU changelog.
