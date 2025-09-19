@@ -1544,6 +1544,33 @@ sub fetch_source_files {
 	return 1;
 }
 
+sub check_deb_arch {
+	my $self               = shift;
+	my $pkg                = shift;
+	my @all_foreign_arches = @_;
+	my $build_arch         = $self->get('Build Arch');
+	# Investigate the Architecture field of the binary package
+	my $arch = $self->get('Host')->read_command({
+			COMMAND =>
+			  ['dpkg-deb', '--field', Cwd::abs_path($pkg), 'Architecture'],
+			USER => $self->get_conf('USERNAME') });
+	if (!defined $arch) {
+		$self->log_warning("Failed to run dpkg-deb on $pkg. Skipping...\n");
+		return 0;
+	}
+	chomp $arch;
+	# Only packages that are Architecture:all, the native architecture or
+	# one of the configured foreign architectures are allowed.
+	if (    $arch ne 'all'
+		and $arch ne $build_arch
+		and !isin($arch, @all_foreign_arches)) {
+		$self->log_warning("Extra package $pkg of architecture $arch"
+			  . "cannot be installed in the chroot\n");
+		return 0;
+	}
+	return 1;
+}
+
 sub check_architectures {
 	my $self       = shift;
 	my $resolver   = $self->get('Dependency Resolver');
@@ -1649,40 +1676,15 @@ sub check_architectures {
 		$self->log_error("dpkg --print-foreign-architectures failed\n");
 		return 0;
 	}
-	# we use an anonymous subroutine so that the referenced variables are
-	# automatically rebound to their current values
-	my $check_deb_arch = sub {
-		my $pkg = shift;
-		# Investigate the Architecture field of the binary package
-		my $arch = $self->get('Host')->read_command({
-				COMMAND =>
-				  ['dpkg-deb', '--field', Cwd::abs_path($pkg), 'Architecture'],
-				USER => $self->get_conf('USERNAME') });
-		if (!defined $arch) {
-			$self->log_warning(
-				"Failed to run dpkg-deb on $pkg. Skipping...\n");
-			next;
-		}
-		chomp $arch;
-		# Only packages that are Architecture:all, the native architecture or
-		# one of the configured foreign architectures are allowed.
-		if (    $arch ne 'all'
-			and $arch ne $build_arch
-			and !isin($arch, @all_foreign_arches)) {
-			$self->log_warning(
-"Extra package $pkg of architecture $arch cannot be installed in the chroot\n"
-			);
-		}
-	};
 	for my $deb (@{ $self->get_conf('EXTRA_PACKAGES') }) {
 		if (-f $deb) {
-			&$check_deb_arch($deb);
+			$self->check_deb_arch($deb, @all_foreign_arches);
 		} elsif (-d $deb) {
 			opendir(D, $deb);
 			while (my $f = readdir(D)) {
 				next if (!-f "$deb/$f");
 				next if ("$deb/$f" !~ /\.deb$/);
-				&$check_deb_arch("$deb/$f");
+				$self->check_deb_arch("$deb/$f", @all_foreign_arches);
 			}
 			closedir(D);
 		} else {
@@ -2227,6 +2229,40 @@ sub run_autopkgtest {
 		push @autopkgtest_command, $dsc;
 	}
 	push @autopkgtest_command, $self->get('Changes File');
+
+	# Retrieve all foreign architectures from the chroot. We need to do this
+	# step because the user might've added more foreign arches to the chroot
+	# beforehand.
+	my @all_foreign_arches = split /\s+/,
+	  $session->read_command({
+		  COMMAND => ['dpkg', '--print-foreign-architectures'],
+		  USER    => $self->get_conf('BUILD_USER'),
+	  });
+	if ($? != 0) {
+		$self->log_error("dpkg --print-foreign-architectures failed\n");
+		return 0;
+	}
+	for my $deb (@{ $self->get_conf('EXTRA_PACKAGES') }) {
+		$deb = Cwd::abs_path($deb);
+		if (-f $deb) {
+			next if !$self->check_deb_arch($deb, @all_foreign_arches);
+			push @autopkgtest_command, $deb;
+		} elsif (-d $deb) {
+			opendir(D, $deb);
+			while (my $f = readdir(D)) {
+				next if (!-f "$deb/$f");
+				next if ("$deb/$f" !~ /\.deb$/);
+				next if !$self->check_deb_arch("$deb/$f", @all_foreign_arches);
+				push @autopkgtest_command, $deb;
+			}
+			closedir(D);
+		} else {
+			$self->log_warning(
+				"$deb is neither a regular file nor a directory. Skipping...\n"
+			);
+		}
+	}
+
 	if (scalar(@{ $self->get_conf('AUTOPKGTEST_OPTIONS') })) {
 		push @autopkgtest_command, @{ $self->get_conf('AUTOPKGTEST_OPTIONS') };
 	} else {
