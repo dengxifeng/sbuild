@@ -401,15 +401,15 @@ $unshare_mmdebstrap_extra_args = [
    "{jessie,stretch}-amd64"   => [ ... ] # the same as above but with a glob instead of a regex
 ];'
 		},
-		'UNSHARE_MMDEBSTRAP_ENV_CMND' => {
+		'UNSHARE_MMDEBSTRAP_ENV_CMD' => {
 			TYPE    => 'ARRAY',
-			VARNAME => 'unshare_mmdebstrap_env_cmnd',
+			VARNAME => 'unshare_mmdebstrap_env_cmd',
 			GROUP   => 'Chroot options (unshare)',
 			DEFAULT => [],
 			HELP    =>
 'This is an experimental feature. In unshare mode, when mmdebstrap is used to create the chroot environment, prefix that command with this option array.',
 			EXAMPLE =>
-			  '$unshare_mmdebstrap_env_cmnd = [ "env", "TMPDIR=/dev/shm/" ];'
+			  '$unshare_mmdebstrap_env_cmd = [ "env", "TMPDIR=/dev/shm/" ];'
 		},
 		'UNSHARE_MMDEBSTRAP_MAX_AGE' => {
 			TYPE    => 'NUMERIC',
