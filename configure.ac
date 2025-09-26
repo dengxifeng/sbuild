@@ -307,7 +307,6 @@ AC_DEFINE_UNQUOTED(SBUILD_DATA_DIR, ["$SBUILD_DATA_DIR"])
 dnl Configure which files to generate.
 AC_CONFIG_FILES([Makefile])
 AC_CONFIG_FILES([bin/Makefile])
-AC_CONFIG_FILES([configs/Makefile])
 AC_CONFIG_FILES([db/Makefile])
 AC_CONFIG_FILES([etc/Makefile])
 AC_CONFIG_FILES([lib/Makefile])

@@ -53,7 +53,6 @@ License: GPL-2+
 
 Files: Makefile.am
        bin/Makefile.am
-       configs/Makefile.am
        configure.ac
        db/Makefile.am
        etc/Makefile.am
