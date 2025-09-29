@@ -1,8 +1,8 @@
-sbuild (0.90.3) UNRELEASED; urgency=medium
+sbuild (0.91.0) experimental; urgency=medium
 
-  *
+  * Add new sbuild-schroot package
 
- -- Jochen Sprickerhof <jspricke@debian.org>  Mon, 15 Sep 2025 21:05:02 +0200
+ -- Jochen Sprickerhof <jspricke@debian.org>  Mon, 29 Sep 2025 10:36:05 +0200
 
 sbuild (0.90.2) unstable; urgency=medium
 
