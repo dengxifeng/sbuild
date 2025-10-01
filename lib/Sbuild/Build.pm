@@ -2215,6 +2215,7 @@ sub run_autopkgtest {
 	}
 	$self->get('Host')->run_command({
 		COMMAND  => \@autopkgtest_command,
+		ENV_FILTER => ['^TMPDIR$'],
 		PRIORITY => 0,
 	});
 	my $status = $? >> 8;
