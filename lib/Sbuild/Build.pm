@@ -2214,9 +2214,9 @@ sub run_autopkgtest {
 		push @autopkgtest_command, '--', 'null';
 	}
 	$self->get('Host')->run_command({
-		COMMAND  => \@autopkgtest_command,
+		COMMAND    => \@autopkgtest_command,
 		ENV_FILTER => ['^TMPDIR$'],
-		PRIORITY => 0,
+		PRIORITY   => 0,
 	});
 	my $status = $? >> 8;
 	# if the source package wasn't built and also initially downloaded by
