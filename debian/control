@@ -52,10 +52,12 @@ Description: Library for building Debian binary packages from Debian sources
 Package: sbuild
 Architecture: all
 Depends: libsbuild-perl (= ${source:Version}),
+         iproute2,
+         uidmap,
          ${misc:Depends},
          ${perl:Depends},
          ${shlibs:Depends}
-Recommends: uidmap, mmdebstrap (>= 1.4.0), iproute2, sbuild-schroot
+Recommends: mmdebstrap (>= 1.4.0), sbuild-schroot
 Suggests: autopkgtest, piuparts
 Description: Tool for building Debian binary packages from Debian sources
  The sbuild suite of programs (buildd and sbuild) are used to build
