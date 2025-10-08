@@ -925,6 +925,14 @@ $unshare_mmdebstrap_extra_args = [
 						  = $ENV{'XDG_CONFIG_HOME'} . '/sbuild/config.pl';
 					}
 				}
+				if ($conf->get('CHROOT_MODE') eq 'schroot') {
+					my $sbuild_schroot
+					  = `dpkg-query --show --showformat='\${db:Status-Status}' sbuild-schroot`;
+					if ($sbuild_schroot ne 'installed') {
+						print STDERR
+"Please make sure to have the sbuild-schroot package installed.\n";
+					}
+				}
 			},
 			DEFAULT => undef,
 			GET     => sub {
