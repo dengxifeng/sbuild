@@ -64,6 +64,12 @@ sub begin_session {
 	chomp($schroot_session);
 	if ($?) {
 		print STDERR "Chroot setup failed\n";
+		my $sbuild_schroot
+		  = `dpkg-query --show --showformat='\${db:Status-Status}' sbuild-schroot`;
+		if ($sbuild_schroot ne 'installed') {
+			print STDERR
+"Please make sure to have the sbuild-schroot package installed.\n";
+		}
 		return 0;
 	}
 
