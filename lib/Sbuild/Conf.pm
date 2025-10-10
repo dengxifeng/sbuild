@@ -939,7 +939,15 @@ $unshare_mmdebstrap_extra_args = [
 				my $conf  = shift;
 				my $entry = shift;
 
-				return ($conf->_get($entry->{'NAME'}) // 'unshare');
+				my $default_mode = 'unshare';
+				chomp(my $deb_build_arch_os
+					  = `dpkg-architecture -qDEB_BUILD_ARCH_OS`);
+
+				if ($deb_build_arch_os ne 'linux') {    # i.e. hurd
+					$default_mode = 'schroot';
+				}
+
+				return ($conf->_get($entry->{'NAME'}) // $default_mode);
 			},
 			HELP =>
 'Mechanism to use for chroot virtualisation.  Possible value are "schroot", "sudo", "autopkgtest" and "unshare" (default).',
