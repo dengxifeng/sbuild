@@ -569,7 +569,6 @@ $unshare_mmdebstrap_extra_args = [
 			TYPE    => 'STRING',
 			VARNAME => 'dpkg_source',
 			GROUP   => 'Programs',
-			CHECK   => $validate_program,
 			DEFAULT => 'dpkg-source',
 			HELP    => 'Path to dpkg-source binary'
 		},
