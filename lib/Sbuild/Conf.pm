@@ -505,7 +505,6 @@ $unshare_mmdebstrap_extra_args = [
 			TYPE    => 'STRING',
 			VARNAME => 'apt_get',
 			GROUP   => 'Programs',
-			CHECK   => $validate_program,
 			DEFAULT => 'apt-get',
 			HELP    => 'Path to apt-get binary'
 		},
@@ -513,7 +512,6 @@ $unshare_mmdebstrap_extra_args = [
 			TYPE    => 'STRING',
 			VARNAME => 'apt_cache',
 			GROUP   => 'Programs',
-			CHECK   => $validate_program,
 			DEFAULT => 'apt-cache',
 			HELP    => 'Path to apt-cache binary'
 		},

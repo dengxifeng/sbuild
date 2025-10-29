@@ -30,8 +30,7 @@ Vcs-Git: https://salsa.debian.org/debian/sbuild.git
 Package: libsbuild-perl
 Architecture: all
 Section: perl
-Depends: apt,
-         apt-utils,
+Depends: apt-utils,
          dpkg-dev,
          libdpkg-perl (>= 1.21.14),
          libexception-class-perl,
