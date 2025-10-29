@@ -225,14 +225,6 @@ sub setup ($) {
 			DEFAULT => 'sudo',
 			HELP    => 'Path to sudo binary'
 		},
-		'SU' => {
-			TYPE    => 'STRING',
-			VARNAME => 'su',
-			GROUP   => 'Programs',
-			CHECK   => $validate_program,
-			DEFAULT => 'su',
-			HELP    => 'Path to su binary'
-		},
 		'SCHROOT' => {
 			TYPE    => 'STRING',
 			VARNAME => 'schroot',
@@ -590,14 +582,6 @@ $unshare_mmdebstrap_extra_args = [
 			DEFAULT     => [],
 			HELP        => 'Additional command-line options for dpkg-source',
 			CLI_OPTIONS => ['--dpkg-source-opt', '--dpkg-source-opts']
-		},
-		'MD5SUM' => {
-			TYPE    => 'STRING',
-			VARNAME => 'md5sum',
-			GROUP   => 'Programs',
-			CHECK   => $validate_program,
-			DEFAULT => 'md5sum',
-			HELP    => 'Path to md5sum binary'
 		},
 		'STATS_DIR' => {
 			TYPE           => 'STRING',
