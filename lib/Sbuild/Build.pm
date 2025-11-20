@@ -3319,6 +3319,48 @@ sub build {
 		my $pchanges = &$copy_changes($so_changes);
 	}
 
+	if ($self->get_conf('BOTH_CHANGES')) {
+		my $both_changes = $self->get('Package_SVersion') . "_both.changes";
+		$self->log_subsubsection("$both_changes:");
+		my $genchangescmd = ['dpkg-genchanges', '--build=full'];
+		if (defined $self->get_conf('SIGNING_OPTIONS')) {
+			if (ref($self->get_conf('SIGNING_OPTIONS')) eq 'ARRAY') {
+				push(
+					@{$genchangescmd},
+					@{ $self->get_conf('SIGNING_OPTIONS') });
+			} elsif (length $self->get_conf('SIGNING_OPTIONS')) {
+				push(@{$genchangescmd}, $self->get_conf('SIGNING_OPTIONS'));
+			}
+		}
+		my $changes_opts = $self->get_changes_opts();
+		if ($changes_opts) {
+			push(@{$genchangescmd}, @{$changes_opts});
+		}
+		my $cfile = $session->read_command({
+			COMMAND  => $genchangescmd,
+			USER     => $self->get_conf('BUILD_USER'),
+			PRIORITY => 0,
+			DIR      => $dscdir
+		});
+		if (!$cfile) {
+			$self->log_error("dpkg-genchanges --build=full failed\n");
+			Sbuild::Exception::Build->throw(
+				error     => "dpkg-genchanges --build=full failed",
+				failstage => "both-changes"
+			);
+		}
+		if (!$session->write_file("$build_dir/$both_changes", $cfile)) {
+			$self->log_error(
+				"cannot write content to $build_dir/$both_changes\n");
+			Sbuild::Exception::Build->throw(
+				error => "cannot write content to $build_dir/$both_changes",
+				failstage => "both-changes"
+			);
+		}
+
+		my $pchanges = &$copy_changes($both_changes);
+	}
+
 	if (!grep { $_ eq "buildinfo" }
 		@{ $self->get_conf('LOG_HIDDEN_SECTIONS') }) {
 		$self->log_subsection_t("Buildinfo", time);
