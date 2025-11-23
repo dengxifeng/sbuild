@@ -55,6 +55,7 @@ sub set_options {
 	my ($opt_run_lintian,          $opt_no_run_lintian);
 	my ($opt_run_piuparts,         $opt_no_run_piuparts);
 	my ($opt_run_autopkgtest,      $opt_no_run_autopkgtest);
+	my ($opt_run_debrebuild,       $opt_no_run_debrebuild);
 	my ($opt_enable_network,       $opt_no_enable_network);
 	my (
 		$opt_make_binnmu,      $opt_binnmu,
@@ -572,6 +573,28 @@ sub set_options {
 		},
 		"autopkgtest-root-arg=s" => sub {
 			$self->push_conf('AUTOPKGTEST_ROOT_ARGS', $_[1]);
+		},
+		"run-debrebuild" => sub {
+			if ($opt_no_run_debrebuild) {
+				die
+"--run-debrebuild cannot be used together with --no-run-debrebuild";
+			}
+			$self->set_conf('RUN_DEBREBUILD', 1);
+			$opt_run_debrebuild = 1;
+		},
+		"no-run-debrebuild" => sub {
+			if ($opt_run_debrebuild) {
+				die
+"--no-run-debrebuild cannot be used together with --run-debrebuild";
+			}
+			$self->set_conf('RUN_DEBREBUILD', 0);
+			$opt_no_run_debrebuild = 1;
+		},
+		"debrebuild-opts=s" => sub {
+			$self->push_conf('DEBREBUILD_OPTIONS', split(/\s+/, $_[1]));
+		},
+		"debrebuild-opt=s" => sub {
+			$self->push_conf('DEBREBUILD_OPTIONS', $_[1]);
 		},
 		"pre-build-commands=s" => sub {
 			push(

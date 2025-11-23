@@ -1736,6 +1736,51 @@ $external_commands = {
 				'--post-build-failed-commands'
 			]
 		},
+		'DEBREBUILD' => {
+			TYPE    => 'STRING',
+			VARNAME => 'debrebuild',
+			GROUP   => 'Build validation',
+			CHECK   => sub {
+				my $conf  = shift;
+				my $entry = shift;
+				my $key   = $entry->{'NAME'};
+
+				# Only validate if needed.
+				if ($conf->get('RUN_DEBREBUILD')) {
+					$validate_program->($conf, $entry);
+				}
+			},
+			DEFAULT     => 'debrebuild',
+			HELP        => 'Path to debrebuild binary',
+			CLI_OPTIONS => ['--debrebuild-opt', '--debrebuild-opts']
+		},
+		'RUN_DEBREBUILD' => {
+			TYPE    => 'BOOL',
+			VARNAME => 'run_debrebuild',
+			GROUP   => 'Build validation',
+			CHECK   => sub {
+				my $conf = shift;
+				$conf->check('DEBREBUILD');
+			},
+			DEFAULT     => 0,
+			HELP        => 'Run debrebuild',
+			CLI_OPTIONS => ['--run-debrebuild', '--no-run-debrebuild']
+		},
+		'DEBREBUILD_OPTIONS' => {
+			TYPE    => 'ARRAY:STRING',
+			VARNAME => 'debrebuild_opts',
+			GROUP   => 'Build validation',
+			DEFAULT => ['--builder=sbuild+unshare'],
+			HELP    =>
+'Options to pass to debrebuild.  Each option is a separate arrayref element.  For example, [\'--buildresult=out\'] to add --buildresult=out.'
+		},
+		'DEBREBUILD_REQUIRE_SUCCESS' => {
+			TYPE    => 'BOOL',
+			VARNAME => 'debrebuild_require_success',
+			GROUP   => 'Build validation',
+			DEFAULT => 0,
+			HELP    => 'Let sbuild fail if debrebuild fails.'
+		},
 		'LOG_EXTERNAL_COMMAND_OUTPUT' => {
 			TYPE        => 'BOOL',
 			VARNAME     => 'log_external_command_output',
