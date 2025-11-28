@@ -1,3 +1,16 @@
+sbuild (0.89.3+deb13u2) trixie; urgency=medium
+
+  [ Jochen Sprickerhof ]
+  * Explicitly select the sbuild-build-depends-main-dummy package arch
+    (Closes: #1119344)
+
+  [ Johannes Schauer Marin Rodrigues ]
+  * lib/Sbuild/Build.pm: preserve TMPDIR when running autopkgtest
+    (Closes: #1121503)
+  * lib/Sbuild/Build.pm: perltidy
+
+ -- Jochen Sprickerhof <jspricke@debian.org>  Fri, 28 Nov 2025 09:43:59 +0100
+
 sbuild (0.89.3+deb13u1) trixie; urgency=medium
 
   [ Richard Lewis ]
