@@ -1348,17 +1348,17 @@ sub fetch_source_files {
 			if (scalar(keys %unique_sources) == 0) {
 				$self->log(
 					"Cannot generate deb-src entry without deb entry\n");
-			} elsif (scalar(keys %unique_sources) > 1) {
-				$self->log("Cannot generate deb-src entry "
-					  . "with more than one deb entry\n");
 			} else {
-				my ($entry_uri, $entry_codename, $entry_component)
-				  = split /\n/, ((keys %unique_sources)[0]), 3;
-				my $entry
-				  = "deb-src $entry_uri $entry_codename $entry_component";
-				$self->log(
-					"Automatically adding to EXTRA_REPOSITORIES: $entry\n");
-				push @{ $self->get_conf('EXTRA_REPOSITORIES') }, $entry;
+				foreach my $unique_source (keys %unique_sources) {
+					my ($entry_uri, $entry_codename, $entry_component)
+					  = split /\n/, $unique_source, 3;
+					my $entry
+					  = "deb-src $entry_uri $entry_codename $entry_component";
+					$self->log(
+						"Automatically adding to EXTRA_REPOSITORIES: $entry\n"
+					);
+					push @{ $self->get_conf('EXTRA_REPOSITORIES') }, $entry;
+				}
 				$resolver->add_extra_repositories();
 				$self->run_chroot_update();
 			}
