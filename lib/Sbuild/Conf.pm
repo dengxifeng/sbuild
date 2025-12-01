@@ -1203,14 +1203,6 @@ packages in each distribution. If you do disable updates you need to ensure that
 unshare chroot mode you can add "--skip=cleanup/apt/lists" to UNSHARE_MMDEBSTRAP_EXTRA_ARGS to retain the package lists inside the chroot taball.',
 			CLI_OPTIONS => ['--apt-update', '--no-apt-update']
 		},
-		'APT_UPDATE_ARCHIVE_ONLY' => {
-			TYPE    => 'BOOL',
-			VARNAME => 'apt_update_archive_only',
-			GROUP   => 'Chroot options',
-			DEFAULT => 1,
-			HELP    =>
-'Update local temporary APT archive directly (1, the default) or set to 0 to disable and do a full apt update (not recommended in case the mirror content has changed since the build started).'
-		},
 		'APT_UPGRADE' => {
 			TYPE    => 'BOOL',
 			VARNAME => 'apt_upgrade',

@@ -50,9 +50,10 @@ sub new {
 }
 
 sub install_deps {
-	my $self = shift;
-	my $name = shift;
-	my @pkgs = @_;
+	my $self       = shift;
+	my $apt_update = shift;
+	my $name       = shift;
+	my @pkgs       = @_;
 
 	my $status         = 0;
 	my $session        = $self->get('Session');
@@ -67,7 +68,7 @@ sub install_deps {
 		return 0;
 	}
 
-	if (!$self->update_archive()) {
+	if (!$self->update_archive($apt_update)) {
 		$self->log_error("Updating apt archive failed\n");
 		return 0;
 	}

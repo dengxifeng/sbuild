@@ -975,7 +975,7 @@ sub run_fetch_install_packages {
 		$self->log_subsection_t("Install package build dependencies", time);
 
 		$self->check_abort();
-		if (!$resolver->install_deps('main', 'MAIN')) {
+		if (!$resolver->install_deps(0, 'main', 'MAIN')) {
 			Sbuild::Exception::Build->throw(
 				error => "Package build dependencies not satisfied; skipping",
 				failstage => "install-deps"
@@ -2014,7 +2014,7 @@ sub run_lintian {
 
 	$resolver->add_dependencies('LINTIAN', 'lintian:native', "", "", "", "",
 		"");
-	return 1 unless $resolver->install_deps('lintian', 'LINTIAN');
+	return 1 unless $resolver->install_deps(1, 'lintian', 'LINTIAN');
 
 	$self->log("Running lintian...\n");
 
@@ -2306,7 +2306,7 @@ sub explain_bd_uninstallable {
 		# to test transitions to testing) use the apt explainer instead.
 		$resolver->add_dependencies('DOSE3', 'dose-distcheck:native', "", "",
 			"", "", "");
-		if (!$resolver->install_deps('dose3', 'DOSE3')) {
+		if (!$resolver->install_deps(0, 'dose3', 'DOSE3')) {
 			return 0;
 		}
 
@@ -2560,7 +2560,7 @@ sub build {
 		if ($install_fakeroot) {
 			$self->log_subsubsection("Install fakeroot");
 			$resolver->add_dependencies('FAKEROOT', 'fakeroot:native');
-			if (!$resolver->install_deps('fakeroot', 'FAKEROOT')) {
+			if (!$resolver->install_deps(0, 'fakeroot', 'FAKEROOT')) {
 				Sbuild::Exception::Build->throw(
 					error =>
 					  "Package build dependencies not satisfied; skipping",

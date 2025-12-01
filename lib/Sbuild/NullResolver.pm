@@ -48,9 +48,10 @@ sub new {
 }
 
 sub install_deps {
-	my $self = shift;
-	my $name = shift;
-	my @pkgs = @_;
+	my $self       = shift;
+	my $apt_update = shift;
+	my $name       = shift;
+	my @pkgs       = @_;
 
 	$self->log("Null resolver: not installing $name dependencies\n");
 

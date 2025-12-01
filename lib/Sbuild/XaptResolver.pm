@@ -50,9 +50,10 @@ sub new {
 }
 
 sub install_deps {
-	my $self = shift;
-	my $name = shift;
-	my @pkgs = @_;
+	my $self       = shift;
+	my $apt_update = shift;
+	my $name       = shift;
+	my @pkgs       = @_;
 
 	my $status  = 0;
 	my $session = $self->get('Session');
@@ -60,7 +61,7 @@ sub install_deps {
 
 	# Call functions to setup an archive to install dummy package.
 	#    return 0 unless ($self->setup_apt_archive($dummy_pkg_name, @pkgs));
-	#    return 0 unless (!$self->update_archive());
+	#    return 0 unless (!$self->update_archive($apt_update));
 
 	$self->log_subsection(
 		"Install $name cross-build dependencies (xapt-based resolver)");

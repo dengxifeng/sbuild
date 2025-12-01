@@ -700,9 +700,10 @@ sub update {
 }
 
 sub update_archive {
-	my $self = shift;
+	my $self       = shift;
+	my $apt_update = shift;
 
-	if (!$self->get_conf('APT_UPDATE_ARCHIVE_ONLY')) {
+	if ($apt_update) {
 		# Update with apt-get; causes complete archive update
 		$self->run_apt_command({
 			COMMAND => [$self->get_conf('APT_GET'), 'update'],
