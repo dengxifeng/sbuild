@@ -2117,8 +2117,9 @@ sub run_piuparts {
 	  if ($self->get_conf('PIUPARTS_OPTIONS'));
 	push @piuparts_command, $self->get('Changes File');
 	$self->get('Host')->run_command({
-		COMMAND  => \@piuparts_command,
-		PRIORITY => 0,
+		COMMAND    => \@piuparts_command,
+		ENV_FILTER => ['^TMPDIR$'],
+		PRIORITY   => 0,
 	});
 	my $status = $? >> 8;
 
