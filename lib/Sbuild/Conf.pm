@@ -31,7 +31,7 @@ use Sbuild qw(isin);
 use Sbuild::ConfBase;
 use Sbuild::Sysconfig;
 use Dpkg::BuildInfo;
-use Sbuild::Utility qw(glob_to_regex natatime);
+use Sbuild::Utility qw(glob_to_regex natatime test_unshare);
 
 BEGIN {
 	use Exporter ();
@@ -940,10 +940,7 @@ $unshare_mmdebstrap_extra_args = [
 				my $entry = shift;
 
 				my $default_mode = 'unshare';
-				chomp(my $deb_build_arch_os
-					  = `dpkg-architecture -qDEB_BUILD_ARCH_OS`);
-
-				if ($deb_build_arch_os ne 'linux') {    # i.e. hurd
+				if (!test_unshare) {    # i.e. hurd
 					$default_mode = 'schroot';
 				}
 
