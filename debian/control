@@ -51,6 +51,8 @@ Architecture: all
 Depends: libsbuild-perl (= ${source:Version}),
          iproute2 | sbuild-schroot,
          uidmap | sbuild-schroot,
+         mount | sbuild-schroot,
+         passwd | sbuild-schroot,
          ${misc:Depends},
          ${perl:Depends},
          ${shlibs:Depends}
