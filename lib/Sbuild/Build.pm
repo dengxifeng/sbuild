@@ -2184,7 +2184,7 @@ sub run_autopkgtest {
 			# sbuild got passed a source package name and downloaded that
 			# itself, so it must be made available to the host
 			my $build_dir = $self->get('Build Dir');
-			$tmpdir = mkdtemp("/tmp/tmp.sbuild.XXXXXXXXXX");
+			$tmpdir = mkdtemp("tmp.sbuild.XXXXXXXXXX", TMPDIR => 1);
 			if (!$session->copy_from_chroot("$build_dir/$dsc", "$tmpdir/$dsc"))
 			{
 				$self->log_error("cannot copy .dsc from chroot\n");
