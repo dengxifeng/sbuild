@@ -1720,6 +1720,7 @@ $external_commands = {
     "chroot-update-failed-commands" => [ [ \'%SBUILD_SHELL\' ] ],
     "build-deps-failed-commands" => [ [ \'%SBUILD_SHELL\' ] ],
     "build-failed-commands" => [ [ \'%SBUILD_SHELL\' ] ],
+    "post-build-failed-commands" => [ [ \'%SBUILD_SHELL\' ] ],
 };',
 			CLI_OPTIONS => [
 				'--setup-hook',
