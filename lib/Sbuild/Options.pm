@@ -636,6 +636,12 @@ sub set_options {
 					  {"build-failed-commands"}
 				},
 				$_[1]);
+			push(
+				@{
+					${ $self->get_conf('EXTERNAL_COMMANDS') }
+					  {"post-build-failed-commands"}
+				},
+				$_[1]);
 		},
 		"starting-build-commands=s" => sub {
 			push(

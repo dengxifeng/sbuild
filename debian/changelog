@@ -1,8 +1,15 @@
-sbuild (0.91.4~bpo13+1) trixie-backports; urgency=medium
+sbuild (0.91.5~bpo13+1) trixie-backports; urgency=medium
 
   * Upload to trixie-backports.
 
  -- Jochen Sprickerhof <jspricke@debian.org>  Tue, 16 Dec 2025 15:30:28 +0100
+
+sbuild (0.91.5) unstable; urgency=medium
+
+  * Add post-build to anything-failed-commands
+  * Fix tempdir for autopkgtest
+
+ -- Jochen Sprickerhof <jspricke@debian.org>  Wed, 17 Dec 2025 11:27:03 +0100
 
 sbuild (0.91.4) unstable; urgency=medium
 
