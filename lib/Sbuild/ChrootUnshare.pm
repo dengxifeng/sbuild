@@ -228,17 +228,11 @@ sub chroot_auto_create {
 		$dist = $newdist;
 	}
 
-	my @commonargs = ();
-	if (length $self->get_conf('UNSHARE_MMDEBSTRAP_ENV_CMD')) {
-		push(@commonargs, @{ $self->get_conf('UNSHARE_MMDEBSTRAP_ENV_CMD') });
-	}
-	push(
-		@commonargs,
-		(
-			$self->get_conf("MMDEBSTRAP"), "--variant=buildd",
-			"--arch=$arch",                "--skip=output/mknod",
-			"--format=tar",                $basedist,
-		));
+	my @commonargs = (
+		$self->get_conf("MMDEBSTRAP"),
+		"--variant=buildd", "--arch=$arch", "--skip=output/mknod",
+		"--format=tar",     $basedist,
+	);
 	if ($self->get_conf('UNSHARE_MMDEBSTRAP_KEEP_TARBALL')) {
 		# the tarball is supposed to be kept but maybe we don't need to
 		# create one because the existing one is new enough
