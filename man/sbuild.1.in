@@ -345,7 +345,7 @@ that the chroot contains downloaded package lists or apt will be unable to
 install any packages and the build is likely to fail. If you are using the
 unshare chroot mode you can add \fB\-\-skip=cleanup/apt/lists\fP to
 \fB$unshare_mmdebstrap_extra_args\fP to retain the package lists inside the
-chroot taball.  This command line option sets the \fBAPT_UPDATE\fP
+chroot tarball.  This command line option sets the \fBAPT_UPDATE\fP
 configuration variable. See
 .BR sbuild.conf (5)
 for more information.
