@@ -314,7 +314,7 @@ $unshare_tmpdir_template = \'/var/tmp/tmp.sbuild.XXXXXXXXXX\'',
 		'UNSHARE_MMDEBSTRAP_EXTRA_ARGS' => {
 			TYPE    => 'HASH:STRING',
 			DEFAULT => [
-				"*-{backports}" => [
+				qr/^(.*)-backports(-sloppy)?$/ => [
 '--setup-hook=echo "deb http://deb.debian.org/debian %r main" > "$1"/etc/apt/sources.list.d/%r.list'
 				],
 				qr/^(experimental|rc-buggy)$/ => [
@@ -417,7 +417,7 @@ $unshare_mmdebstrap_extra_args = [
 			GROUP   => 'Chroot options (unshare)',
 			DEFAULT => [
 				qr/^(experimental|rc-buggy|UNRELEASED.*)$/ => 'unstable',
-				qr/^(.*)-backports$/                       => '$1',
+				qr/^(.*)-backports(-sloppy)?$/             => '$1',
 				qr/^(.*)-security$/                        => '$1',
 			],
 			HELP =>
