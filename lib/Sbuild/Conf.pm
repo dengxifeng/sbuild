@@ -314,9 +314,13 @@ $unshare_tmpdir_template = \'/var/tmp/tmp.sbuild.XXXXXXXXXX\'',
 		'UNSHARE_MMDEBSTRAP_EXTRA_ARGS' => {
 			TYPE    => 'HASH:STRING',
 			DEFAULT => [
-				qr/^(.*)-backports(-sloppy)?$/ => [
+				# Note that contrary to UNSHARE_MMDEBSTRAP_DISTRO_MANGLE this
+				# does not match a hyphen (-) after the suite
+				# to support 'proposed-updates'.
+				qr/^(.*)(security|(-proposed)?-updates|backports(-sloppy)?)$/
+				  => [
 '--setup-hook=echo "deb http://deb.debian.org/debian %r main" > "$1"/etc/apt/sources.list.d/%r.list'
-				],
+				  ],
 				qr/^(experimental|rc-buggy)$/ => [
 '--setup-hook=echo "deb http://deb.debian.org/debian experimental main" > "$1"/etc/apt/sources.list.d/experimental.list'
 				],
@@ -417,8 +421,8 @@ $unshare_mmdebstrap_extra_args = [
 			GROUP   => 'Chroot options (unshare)',
 			DEFAULT => [
 				qr/^(experimental|rc-buggy|UNRELEASED.*)$/ => 'unstable',
-				qr/^(.*)-backports(-sloppy)?$/             => '$1',
-				qr/^(.*)-security$/                        => '$1',
+				qr/^(.*)-(security|(-proposed)?-updates|backports(-sloppy)?)$/
+				  => '$1',
 			],
 			HELP =>
 'The distribution you want to build for might be an "overlay" for another distribution. For example if you build for stable-backports, you want to create a chroot for stable and then add backports or to build for experimental you want to build for unstable and then add experimental on top. This option allows one to perform this name mangling from distribution name to desired base distribution. The option array is given as substitution pairs. The first regex which matches is applied and the remaining regexes are skipped. If instead you want to define an alias of one name to another like the "aliases" schroot configuration option or symlinks in unshare mode, use the $chroot_aliases option instead. This option is an array instead of a hash because the order of entries matters.',
