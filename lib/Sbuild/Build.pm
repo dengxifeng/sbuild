@@ -535,9 +535,11 @@ END
 				}
 			}
 		} else {
-# we run mktemp within the chroot instead of using File::Temp::tempdir because the user
-# running sbuild might not have permissions creating a directory in /build. This happens
-# when the chroot was extracted in a different user namespace than the outer user
+			# we run mktemp within the chroot instead of using
+			# File::Temp::tempdir because the user running sbuild might
+			# not have permissions creating a directory in /build.
+			# This happens when the chroot was extracted in a different
+			# user namespace than the outer user
 			$self->check_abort();
 			my $tmpdir = $session->mktemp({
 				TEMPLATE  => "/build/" . $self->get('Package') . '-XXXXXX',
@@ -1580,24 +1582,26 @@ sub check_architectures {
 	my $session    = $self->get('Session');
 
 	$self->log_subsection_t("Check architectures", time);
-# Check for cross-arch dependencies
-# parse $build_depends* for explicit :arch and add the foreign arches, as needed
-#
-# This check only looks at the immediate build dependencies. This could
-# fail in a future where a foreign architecture direct build dependency of
-# architecture X depends on another foreign architecture package of
-# architecture Y. Architecture Y would not be added through this check as
-# sbuild will not traverse the dependency graph. Doing so would be very
-# complicated as new architectures would have to be added to a dependency
-# solver like dose3 as the graph is traversed and new architectures are
-# found.
+	# Check for cross-arch dependencies
+	# parse $build_depends* for explicit :arch and add the foreign arches,
+	# as needed
+	#
+	# This check only looks at the immediate build dependencies. This could
+	# fail in a future where a foreign architecture direct build dependency of
+	# architecture X depends on another foreign architecture package of
+	# architecture Y. Architecture Y would not be added through this check as
+	# sbuild will not traverse the dependency graph. Doing so would be very
+	# complicated as new architectures would have to be added to a dependency
+	# solver like dose3 as the graph is traversed and new architectures are
+	# found.
 	sub get_explicit_arches {
 		my $visited_deps = pop;
 		my @deps         = @_;
 
 		my %set;
 		for my $dep (@deps) {
-		   # Break any recursion in the deps data structure (is this overkill?)
+			# Break any recursion in the deps data structure
+			# (is this overkill?)
 			next if !defined $dep;
 			my $id = ref($dep) ? refaddr($dep) : "str:$dep";
 			next if $visited_deps->{$id};
