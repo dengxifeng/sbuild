@@ -1938,11 +1938,6 @@ sub run_external_commands {
 
 		my $substitute = sub {
 			foreach (@_) {
-				if (/\%SBUILD_CHROOT_DIR/ || /\%r/) {
-					$self->log_warning(
-"The %SBUILD_CHROOT_DIR and %r percentage escapes are deprecated and should not be used anymore. Please use %SBUILD_CHROOT_EXEC or %e instead."
-					);
-				}
 				s{
 		     # Match a percent followed by a valid keyword
 		     \%($keyword_pat)

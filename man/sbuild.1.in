@@ -1426,29 +1426,29 @@ will only become known after the source package has been retrieved in the
 \}
 .TS
 l l l l l l.
-stage/hook	root	chroot	%c	%e	%d,%p
+stage/hook	root	chroot	%c	%e	%r	%d,%p
 _
 Initialise chroot session
-\f[CB]\-\-pre\-build\-commands\fP	no	outside	no	yes	maybe
+\f[CB]\-\-pre\-build\-commands\fP	no	yes	outside	no	yes	maybe
 Setup the chroot and variables
-\f[CB]\-\-chroot\-setup\-commands\fP	yes	inside	no	no	maybe
+\f[CB]\-\-chroot\-setup\-commands\fP	yes	no	inside	no	no	maybe
 Update and upgrade packages
-\f[CB]\-\-chroot\-update\-failed\-commands\fP	yes	inside	no	no	maybe
+\f[CB]\-\-chroot\-update\-failed\-commands\fP	yes	no	inside	no	no	maybe
 Fetch and unpack source package
 Install Dependencies
-\f[CB]\-\-build\-deps\-failed\-commands\fP	yes	inside	no	no	yes
-\f[CB]\-\-starting\-build\-commands\fP	yes	inside	no	no	yes
+\f[CB]\-\-build\-deps\-failed\-commands\fP	yes	no	inside	no	no	yes
+\f[CB]\-\-starting\-build\-commands\fP	yes	no	inside	no	no	yes
 Run dpkg\-buildpackage
-\f[CB]\-\-build\-failed\-commands\fP	yes	inside	no	no	yes
-\f[CB]\-\-finished\-build\-commands\fP	yes	inside	no	no	yes
+\f[CB]\-\-build\-failed\-commands\fP	yes	no	inside	no	no	yes
+\f[CB]\-\-finished\-build\-commands\fP	yes	no	inside	no	no	yes
 Run lintian (if configured)
-\f[CB]\-\-chroot\-cleanup\-commands\fP	yes	inside	yes	no	yes
+\f[CB]\-\-chroot\-cleanup\-commands\fP	yes	no	inside	yes	no	yes
 Cleanup build files and dependencies
 Run piuparts (if configured)
 Run autopkgtest (if configured)
 Close schroot session
-\f[CB]\-\-post\-build\-commands\fP	no	outside	yes	yes	yes
-\f[CB]\-\-post\-build\-failed\-commands\fP	no	outside	yes	yes	yes
+\f[CB]\-\-post\-build\-commands\fP	no	yes	outside	yes	yes	yes
+\f[CB]\-\-post\-build\-failed\-commands\fP	no	yes	outside	yes	yes	yes
 .TE
 .if t \{\
 .in
@@ -1543,6 +1543,13 @@ as the root user in the chroot. This escape is only available for
 \f[CB]\-\-pre\-build\-commands\fP, \f[CB]\-\-post\-build\-commands\fP, and
 \f[CB]\-\-post\-build\-failed\-commands\fP because other hooks already run
 everything inside the chroot.
+
+.TP
+\fB%r\fR, \fB%SBUILD_CHROOT_DIR\fR
+These escapes are converted to the absolute path on the host to the root
+directory of the chroot. This variable is not set if the external command is
+run inside the chroot. Thus this escape is only available for
+\f[CB]\-\-pre\-build\-commands\fP and \f[CB]\-\-post\-build\-commands\fP.
 
 .TP
 \fB%b\fR, \fB%SBUILD_BUILD_DIR\fR

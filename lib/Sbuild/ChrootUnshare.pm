@@ -760,7 +760,7 @@ sub begin_session {
 		return 0;
 	}
 
-	$self->set('Location', '/sbuild-unshare-dummy-location');
+	$self->set('Location', $rootdir);
 
 	$self->set('Session Purged', 1);
 
