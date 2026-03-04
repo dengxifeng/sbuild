@@ -1847,10 +1847,10 @@ sub run_external_commands {
 		$self->log_subsection_t("Generic Build Failed Commands", time);
 		$chroot = 1;
 	} elsif ($stage eq "starting-build-commands") {
-		$self->log_subsection_t("Starting Timed Build Commands", time);
+		$self->log_subsection_t("Starting Time Build Commands", time);
 		$chroot = 1;
 	} elsif ($stage eq "finished-build-commands") {
-		$self->log_subsection_t("Finished Timed Build Commands", time);
+		$self->log_subsection_t("Finished Time Build Commands", time);
 		$chroot = 1;
 	} elsif ($stage eq "chroot-cleanup-commands") {
 		$self->log_subsection_t("Chroot Cleanup Commands", time);
