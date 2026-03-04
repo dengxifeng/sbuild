@@ -947,7 +947,7 @@ sub unset_removed {
 sub get_dpkg_version {
 	my $self = shift;
 
-	my $dpkgversion = version->new(0);
+	my $dpkgversion = Dpkg::Version->new(0);
 	{
 		# we use pipe_command instead of read_command because we want to
 		# ignore non-zero exit code without printing an error message from
@@ -962,7 +962,7 @@ sub get_dpkg_version {
 		close $pipe;
 		if ($? == 0 and $content =~ /^([0-9.]+)( .*)?$/) {
 			# dpkg is new enough for the --robot option
-			$dpkgversion = version->new($1);
+			$dpkgversion = Dpkg::Version->new($1);
 		}
 	}
 	return $dpkgversion;
@@ -971,33 +971,55 @@ sub get_dpkg_version {
 sub dump_build_environment {
 	my $self = shift;
 
-	my $status = $self->get_dpkg_status();
+	my @status = $self->get_dpkg_status();
 
 	my $arch = $self->get('Arch');
 	my ($sysname, $nodename, $release, $version, $machine) = POSIX::uname();
 	$self->log_subsection_t("Build environment", time);
 	$self->log("Kernel: $sysname $release $version $arch ($machine)\n");
 
-	$self->log("Toolchain package versions:");
-	foreach my $name (sort keys %{$status}) {
+	my $formatpkg = sub {
+		my ($name, $arch, $ver) = @_;
+		# add the architecture if it is neither 'all' nor the native
+		# architecture
+		if ($arch eq 'all' or $arch eq $self->get('Build Arch')) {
+			return "$name (= $ver)";
+		} else {
+			return "$name:$arch (= $ver)";
+		}
+	};
+
+	my @toolchain = ();
+	foreach my $pkg (@status) {
+		my ($name, $arch, $ver) = @{$pkg};
 		foreach my $regex (@{ $self->get_conf('TOOLCHAIN_REGEX') }) {
-			if ($name =~ m,^$regex, && defined($status->{$name}->{'Version'}))
-			{
-				$self->log(' ' . $name . '_' . $status->{$name}->{'Version'});
+			if ($name =~ m,^$regex,) {
+				push @toolchain, &$formatpkg($name, $arch, $ver);
 			}
 		}
 	}
-	$self->log("\n");
-
-	$self->log("Package versions:");
-	foreach my $name (sort keys %{$status}) {
-		if (defined($status->{$name}->{'Version'})) {
-			$self->log(' ' . $name . '_' . $status->{$name}->{'Version'});
-		}
+	if (@toolchain) {
+		$self->log(
+			"Toolchain package versions: " . (join ", ", @toolchain) . "\n");
 	}
-	$self->log("\n");
 
-	return $status->{'dpkg-dev'}->{'Version'};
+	my @all = ();
+	foreach my $pkg (@status) {
+		my ($name, $arch, $ver) = @{$pkg};
+		push @all, &$formatpkg($name, $arch, $ver);
+	}
+	if (@all) {
+		$self->log("Package versions: " . (join ", ", @all) . "\n");
+	}
+
+	$self->get('Session')->run_command({
+			COMMAND => ['dpkg-genbuildinfo', '--build=source'],
+			USER    => 'root',
+			DIR     => ($self->get('Build Dir') . '/' . $self->get('DSC Dir'))
+		});
+	if ($?) {
+		$self->log_error("dpkg-genbuildinfo failed");
+	}
 }
 
 sub run_apt {
@@ -1143,66 +1165,47 @@ sub format_deps {
 }
 
 sub get_dpkg_status {
-	my $self     = shift;
-	my @interest = @_;
-	my %result;
+	my $self = shift;
+	my @result;
 
-	debug("Requesting dpkg status for packages: @interest\n");
-	my $STATUS
-	  = $self->get('Session')->get_read_file_handle('/var/lib/dpkg/status');
+	debug("Requesting dpkg status\n");
+	my $STATUS = $self->get('Session')->pipe_command({
+		COMMAND => ['dpkg-query', '--status'],
+	});
 	if (!$STATUS) {
-		$self->log("Can't open /var/lib/dpkg/status inside chroot: $!\n");
+		$self->log_error(
+			"Failed to read from dpkg-query --status output: $!\n");
 		return ();
 	}
-	local ($/) = "";
+	local ($/) = "";    # paragraph mode
 	while (<$STATUS>) {
-		my ($pkg, $status, $version, $provides);
-		/^Package:\s*(.*)\s*$/mi  and $pkg      = $1;
-		/^Status:\s*(.*)\s*$/mi   and $status   = $1;
-		/^Version:\s*(.*)\s*$/mi  and $version  = $1;
-		/^Provides:\s*(.*)\s*$/mi and $provides = $1;
-		if (!$pkg) {
-			$self->log_error(
-				"parse error in /var/lib/dpkg/status: no Package: field\n");
-			next;
+		my %pkg = (
+			Package      => undef,
+			Status       => undef,
+			Version      => undef,
+			Architecture => undef
+		);
+		for my $field (keys %pkg) {
+			/^$field:\s*(.*)\s*$/mi and $pkg{$field} = $1;
 		}
-		if (defined($version)) {
-			debug("$pkg ($version) status: $status\n")
-			  if $self->get_conf('DEBUG') >= 2;
-		} else {
-			debug("$pkg status: $status\n") if $self->get_conf('DEBUG') >= 2;
-		}
-		if (!$status) {
-			$self->log_error(
-"parse error in /var/lib/dpkg/status: no Status: field for package $pkg\n"
-			);
-			next;
-		}
-		if ($status !~ /\sinstalled$/) {
-			$result{$pkg}->{'Installed'} = 0
-			  if !(exists($result{$pkg})
-				&& $result{$pkg}->{'Version'} eq '~*=PROVIDED=*=');
-			next;
-		}
-		if (!defined $version || $version eq "") {
-			$self->log_error(
-"parse error in /var/lib/dpkg/status: no Version: field for package $pkg\n"
-			);
-			next;
-		}
-		$result{$pkg} = { Installed => 1, Version => $version }
-		  if (isin($pkg, @interest) || !@interest);
-		if ($provides) {
-			foreach (split(/\s*,\s*/, $provides)) {
-				$result{$_} = { Installed => 1, Version => '~*=PROVIDED=*=' }
-				  if isin($_, @interest)
-				  and (not exists($result{$_})
-					or ($result{$_}->{'Installed'} == 0));
+		for my $field (keys %pkg) {
+			if (!defined $pkg{$field}) {
+				$self->log_error(
+					"parse error in `dpkg-query -s` output: no $field: field\n"
+				);
+				return ();
 			}
 		}
+		debug(
+"$pkg{Package}:$pkg{Architecture} ($pkg{Version}) status: $pkg{Status}\n"
+		) if $self->get_conf('DEBUG') >= 2;
+		if ($pkg{Status} !~ /\sinstalled$/) {
+			next;
+		}
+		push @result, [$pkg{Package}, $pkg{Architecture}, $pkg{Version}];
 	}
 	close($STATUS);
-	return \%result;
+	return @result;
 }
 
 # Create an apt archive. Add to it if one exists.

@@ -1004,8 +1004,8 @@ sub run_fetch_install_packages {
 		}
 
 		$self->check_abort();
-		my $dpkg_version = $resolver->dump_build_environment();
-		$self->set('Dpkg Version', Dpkg::Version->new($dpkg_version));
+		$resolver->dump_build_environment();
+		$self->set('Dpkg Version', $resolver->get_dpkg_version());
 
 		$self->check_abort();
 		if ($self->build()) {
@@ -2890,7 +2890,7 @@ sub build {
 
 	# since dpkg 1.20.0
 	# will reset environment and umask to their vendor specific defaults
-	if ($resolver->get_dpkg_version() >= "1.20.0") {
+	if ($self->get('Dpkg Version') >= "1.20.0") {
 		push(@{$buildcmd}, '--sanitize-env');
 	}
 
