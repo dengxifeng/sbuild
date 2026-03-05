@@ -609,21 +609,16 @@ END
 		# Log colouring
 		if ($self->get_conf('LOG_COLOUR')) {
 			$self->log_info("Setting up log color...\n");
+			my @log_colour_settings = (
+				@{ $self->get_conf('DEFAULT_LOG_COLOUR_REGEXPS') },
+				@{ $self->get_conf('LOG_COLOUR_REGEXPS') });
+			foreach my $log_colour_setting (@log_colour_settings) {
+				my ($colour_name, $regexp_for_colour) = @$log_colour_setting;
+				$self->debug(
+					"Using colour $colour_name for: $regexp_for_colour\n");
+				$self->build_log_colour($colour_name, $regexp_for_colour);
+			}
 		}
-		$self->build_log_colour('red',        '^E: ');
-		$self->build_log_colour('yellow',     '^W: ');
-		$self->build_log_colour('green',      '^I: ');
-		$self->build_log_colour('red',        '^Status:');
-		$self->build_log_colour('green',      '^Status: successful$');
-		$self->build_log_colour('yellow',     '^Keeping session: ');
-		$self->build_log_colour('green',      '^Lintian: successful');
-		$self->build_log_colour('bright_red', '^Lintian: failed');
-		$self->build_log_colour('red', '^Lintian: failed - policy violation');
-		$self->build_log_colour('red', '^Piuparts:');
-		$self->build_log_colour('green',  '^Piuparts: pass$');
-		$self->build_log_colour('red',    '^Autopkgtest:');
-		$self->build_log_colour('yellow', '^Autopkgtest: no tests$');
-		$self->build_log_colour('green',  '^Autopkgtest: pass$');
 
 		# Log filtering
 		my $filter;
