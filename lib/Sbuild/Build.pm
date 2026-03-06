@@ -3983,6 +3983,34 @@ sub open_build_log {
 	$self->log(
 		"sbuild (Debian sbuild) $version ($release_date) on $hostname\n");
 
+	$self->log_subsubsection("non-default configuration options");
+
+	foreach my $key ($self->get('Config')->get_keys()) {
+		next if $self->get('Config')->_get_group($key) =~ m/^__/;
+		my $varname    = $self->get('Config')->_get_varname($key);
+		my $vardefault = $self->get('Config')->_get_default($key);
+		if (!defined $vardefault) {
+			next;
+		}
+		if ($self->get('Config')->get($key) eq $vardefault) {
+			next;
+		}
+		my $dumpdef = Data::Dumper->new([$vardefault], [$varname]);
+		$dumpdef->Indent(0);
+		$dumpdef->Sortkeys(1);
+		$dumpdef = $dumpdef->Dump();
+		my $dumpvar
+		  = Data::Dumper->new([$self->get('Config')->get($key)], [$varname]);
+		$dumpvar->Indent(0);
+		$dumpvar->Sortkeys(1);
+		$dumpvar = $dumpvar->Dump();
+
+		if ($dumpvar eq $dumpdef) {
+			next;
+		}
+		print "$dumpvar\n";
+	}
+
 	my $arch_string = $self->get('Host Arch');
 	my $head        = $self->get('Package');
 	if ($self->get('Version')) {
