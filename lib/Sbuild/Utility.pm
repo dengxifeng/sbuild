@@ -418,6 +418,9 @@ sub read_subuid_subgid() {
 }
 
 sub test_unshare() {
+	if ($OSNAME ne "linux") {
+		return 0;
+	}
 	# we spawn a new per process because if unshare succeeds, we would
 	# otherwise have unshared the sbuild process itself which we don't want
 	my $pid = fork();
@@ -434,7 +437,11 @@ sub test_unshare() {
 	if (($? >> 8) != 0) {
 		printf STDERR "E: unshare failed: $!\n";
 		my $procfile = '/proc/sys/kernel/unprivileged_userns_clone';
-		open(my $fh, '<', $procfile) or die "failed to open $procfile";
+		if (!-e $procfile) {
+			print STDERR "I: $procfile does not exist\n";
+			return 0;
+		}
+		open(my $fh, '<', $procfile) or return 0;
 		chomp(my $content = do { local $/; <$fh> });
 		close($fh);
 		if ($content ne "1") {
