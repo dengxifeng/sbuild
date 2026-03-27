@@ -692,6 +692,11 @@ sub update_archive {
 	my $apt_update = shift;
 
 	if ($apt_update) {
+		if (!$self->get_conf('APT_UPDATE')) {
+			print STDERR "I: skipping apt update as requested\n";
+			return 1;
+		}
+
 		# Update with apt-get; causes complete archive update
 		$self->run_apt_command({
 			COMMAND => [$self->get_conf('APT_GET'), 'update'],
