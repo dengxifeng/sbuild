@@ -687,18 +687,6 @@ sub cleanup {
 	$self->cleanup_foreign_architectures();
 }
 
-sub update {
-	my $self = shift;
-
-	$self->run_apt_command({
-		COMMAND => [$self->get_conf('APT_GET'), 'update'],
-		ENV     => { 'DEBIAN_FRONTEND' => 'noninteractive' },
-		USER    => 'root',
-		DIR     => '/'
-	});
-	return $?;
-}
-
 sub update_archive {
 	my $self       = shift;
 	my $apt_update = shift;

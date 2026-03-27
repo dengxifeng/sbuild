@@ -830,7 +830,7 @@ sub run_chroot_update {
 		# Update APT cache.
 		$self->check_abort();
 		if ($self->get_conf('APT_UPDATE')) {
-			if ($resolver->update()) {
+			if (!$resolver->update_archive(1)) {
 				# Since apt-update was requested specifically, fail on
 				# error when not in buildd mode.
 				if ($self->get_conf('SBUILD_MODE') ne 'buildd') {
