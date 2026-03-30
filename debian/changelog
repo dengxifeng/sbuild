@@ -1,3 +1,29 @@
+sbuild (0.91.6) unstable; urgency=medium
+
+  [ Jochen Sprickerhof ]
+  * Update EXTERNAL_COMMANDS documentation
+  * Fix typo
+  * Support more suites
+  * Reflow comments for proper indention
+  * Undeprecate %SBUILD_CHROOT_DIR
+  * Replace update() by update_archive()
+  * Always honor --no-apt-update.
+    Thanks to mjt for noticing
+
+  [ Ferenc Wágner ]
+  * Fix typo in sbuild.1.in
+
+  [ Tobias Wiese ]
+  * Support subid delegation via /etc/nsswitch.conf
+
+  [ Evgeni Golov ]
+  * map codename-backports-sloppy to codename (Closes: #1125726)
+
+  [ Johannes Schauer Marin Rodrigues ]
+  * Don't die when unshare is not available
+
+ -- Jochen Sprickerhof <jspricke@debian.org>  Mon, 30 Mar 2026 15:04:31 +0200
+
 sbuild (0.91.5) unstable; urgency=medium
 
   * Add post-build to anything-failed-commands
