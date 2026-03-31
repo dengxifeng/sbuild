@@ -1,3 +1,9 @@
+sbuild (0.91.7) unstable; urgency=medium
+
+  * Fix sbuild-update (Closes: #1132424)
+
+ -- Jochen Sprickerhof <jspricke@debian.org>  Tue, 31 Mar 2026 20:39:11 +0200
+
 sbuild (0.91.6) unstable; urgency=medium
 
   [ Jochen Sprickerhof ]
