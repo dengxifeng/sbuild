@@ -156,7 +156,7 @@ foreach (@ARGV) {
 
 	if ($conf->get('UPDATE')) {
 		print "$distribution: Performing update.\n";
-		$status = $resolver->update($session, $conf);
+		$status = $resolver->update_archive($session, 1, $conf);
 		$status >>= 8;
 		if ($status) {
 			print STDERR "Exiting from update with status $status.\n";
