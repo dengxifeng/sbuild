@@ -61,7 +61,7 @@ check_group_membership()
 if (!$conf->get('MAINTAINER_NAME')
 	&& ($conf->get('BIN_NMU') || $conf->get('APPEND_TO_VERSION'))) {
 	die
-"A maintainer name must be specified in .sbuildrc,\nor use --maintainer when performing a binNMU or appending a version suffix\n";
+"A maintainer name must be specified in sbuild.conf,\nor use --maintainer when performing a binNMU or appending a version suffix\n";
 }
 
 # default umask for Debian

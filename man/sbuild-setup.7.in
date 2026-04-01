@@ -238,18 +238,19 @@ As root, run:
 Alternatively, add the user to the \fIsbuild\fP group by hand:
 .PP
 \f[CR]# \f[CB]adduser \f[CBI]user\fP sbuild\fP\fP
-.SS 2. \f[BI]~/.sbuildrc\fP
+.SS 2. \f[BI]~/.config/sbuild/config.pl\fP
 .br
-Configure the user's \fI~/.sbuildrc\fP:
+Configure the user's \fI~/.config/sbuild/config.pl\fP:
 .PP
-\f[CR]$ \f[CB]cp /usr/share/doc/sbuild/examples/example.sbuildrc ~\f[CBI]user\fP/.sbuildrc\fP\fP
+\f[CR]$ \f[CB]cp /usr/share/doc/sbuild/examples/sbuild.conf 
+~\f[CBI]user\fP/.config/sbuild/config.pl\fP\fP
 .br
 .PP
 Edit to set the correct mail address to send log files to, and the correct
 maintainer name and/or uploader name.
 .PP
 .SS 3. Build directories
-Create directories to contain packages and log files.  (.sbuildrc may have
+Create directories to contain packages and log files.  (sbuild.conf may have
 configured different locations; the default build directory is the current
 directory, and the default $log_dir is ~/logs):
 .PP

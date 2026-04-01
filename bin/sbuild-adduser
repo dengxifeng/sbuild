@@ -54,15 +54,15 @@ foreach (@ARGV) {
 if ($status == 0) {
 	print STDOUT <<EOF;
 
-Copy the example sbuildrc file to the home directory of each user and
+Copy the example configuration to the config directory of each user and
 set the variables for your system:
 
 EOF
 
 	foreach (@ARGV) {
 		my $home = (getpwnam($_))[7];
-		print STDERR
-"  cp /usr/share/doc/sbuild/examples/example.sbuildrc $home/.sbuildrc\n";
+		print STDERR "  mkdir -p $home/.config/sbuild\n";
+"  cp /usr/share/doc/sbuild/examples/sbuild.conf $home/.config/sbuild/config.pl\n";
 	}
 	print STDOUT <<EOF;
 

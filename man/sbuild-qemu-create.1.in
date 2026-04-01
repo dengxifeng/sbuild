@@ -153,6 +153,10 @@ build dependency of the vast majority of Debian packages.
 .PP
 This would install the package \fBFOO.deb\fR from the local filesystem.
 Useful, for example, to install additional keyring packages.
+.PP
+\fB$ sudo sbuild\-qemu\-create unstable http://localhost:3142/deb.debian.org/debian\fR
+.PP
+Use your local proxy, e.g. apt-cacher-ng.
 .SH COPYRIGHT
 Copyright \[co] 2020-2022 Christian Kastner <ckk@debian.org>
 .SH "SEE ALSO"

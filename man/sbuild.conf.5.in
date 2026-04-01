@@ -40,7 +40,7 @@ have specialist requirements.
 Configuration, maintained by the system administrator.  This may be used to
 override the defaults.
 .TP
-.I ~/.sbuildrc
+.I $XDG_CONFIG_HOME/sbuild/config.pl or ~/.config/sbuild/config.pl (deprecated: ~/.sbuildrc)
 User-specific configuration.
 .SH AUTHORS
 Roman Hodek <Roman.Hodek@informatik.uni\-erlangen.de>.

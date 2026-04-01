@@ -28,7 +28,7 @@ builddsysconfdir = $(BUILDD_SYSCONF_DIR)
 builddsysconf_DATA = buildd.conf
 
 exampleconfdir = $(docdir)/examples
-exampleconf_DATA = example.sbuildrc sbuild-debian-developer-setup-update-all
+exampleconf_DATA = sbuild.conf sbuild-debian-developer-setup-update-all
 
 SETUP =
 
