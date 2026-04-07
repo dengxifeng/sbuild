@@ -83,8 +83,9 @@ sub set_options {
 			$self->set_conf('BUILD_ARCH', $_[1]);
 		},
 		"update|u" => sub {
-			$self->set_conf('UPDATE', 1);
-			$self->set_conf('COMPAT', 0);
+			$self->set_conf('UPDATE',     1);
+			$self->set_conf('COMPAT',     0);
+			$self->set_conf('APT_UPDATE', 1);
 		},
 		"upgrade|g" => sub {
 			$self->set_conf('UPGRADE', 1);
