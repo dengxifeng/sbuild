@@ -314,16 +314,10 @@ $unshare_tmpdir_template = \'/var/tmp/tmp.sbuild.XXXXXXXXXX\'',
 		'UNSHARE_MMDEBSTRAP_EXTRA_ARGS' => {
 			TYPE    => 'HASH:STRING',
 			DEFAULT => [
-				# Note that contrary to UNSHARE_MMDEBSTRAP_DISTRO_MANGLE this
-				# does not match a hyphen (-) after the suite
-				# to support 'proposed-updates'.
-				qr/^(.*)(security|(-proposed)?-updates|backports(-sloppy)?)$/
+qr/^(.*)-(experimental|rc-buggy|backports|backports-sloppy|proposed-updates|updates|unreleased)$/
 				  => [
 '--setup-hook=echo "deb http://deb.debian.org/debian %r main" > "$1"/etc/apt/sources.list.d/%r.list'
 				  ],
-				qr/^(experimental|rc-buggy)$/ => [
-'--setup-hook=echo "deb http://deb.debian.org/debian experimental main" > "$1"/etc/apt/sources.list.d/experimental.list'
-				],
 			],
 			GET => sub {
 				my $conf  = shift;
@@ -420,8 +414,9 @@ $unshare_mmdebstrap_extra_args = [
 			VARNAME => 'unshare_mmdebstrap_distro_mangle',
 			GROUP   => 'Chroot options (unshare)',
 			DEFAULT => [
-				qr/^(experimental|rc-buggy|UNRELEASED.*)$/ => 'unstable',
-				qr/^(.*)-(security|(-proposed)?-updates|backports(-sloppy)?)$/
+				qr/^(experimental|rc-buggy|unreleased|UNRELEASED.*)$/ =>
+				  'unstable',
+qr/^(.*)-(security|backports|backports-sloppy|proposed-updates|updates)$/
 				  => '$1',
 			],
 			HELP =>
