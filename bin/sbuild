@@ -281,7 +281,7 @@ sub create_source_package ($) {
 		);
 	}
 	if ($conf->get('CLEAN_SOURCE')) {
-		system('dpkg-buildpackage', '--target', 'clean');
+		system('dpkg-buildpackage', '--no-check-builddeps', '--target', 'clean');
 		if ($?) {
 			Sbuild::Exception::Build->throw(
 				error =>
