@@ -626,6 +626,8 @@ END
 		$self->build_log_colour('red',    '^Autopkgtest:');
 		$self->build_log_colour('yellow', '^Autopkgtest: no tests$');
 		$self->build_log_colour('green',  '^Autopkgtest: pass$');
+		$self->build_log_colour('red',    '^Debrebuild:');
+		$self->build_log_colour('green',  '^Debrebuild: pass$');
 
 		# Log filtering
 		my $filter;
@@ -1059,6 +1061,14 @@ sub run_fetch_install_packages {
 			$self->check_abort();
 			$ret = $self->run_autopkgtest();
 			if (!$ret && $self->get_conf('AUTOPKGTEST_REQUIRE_SUCCESS')) {
+				$self->set('Pkg Fail Stage', "post-build");
+				$self->set_status("failed");
+			}
+
+			# Run debrebuild.
+			$self->check_abort();
+			$ret = $self->run_debrebuild();
+			if (!$ret && $self->get_conf('DEBREBUILD_REQUIRE_SUCCESS')) {
 				$self->set('Pkg Fail Stage', "post-build");
 				$self->set_status("failed");
 			}
@@ -2304,6 +2314,46 @@ sub run_autopkgtest {
 	}
 
 	$self->log_info("Autopkgtest run was successful.\n");
+	return 1;
+}
+
+sub run_debrebuild {
+	my $self = shift;
+
+	return 1 unless ($self->get_conf('RUN_DEBREBUILD'));
+	$self->set('Debrebuild Reason', 'fail');
+
+	$self->log_subsubsection("debrebuild");
+
+	my $debrebuild = $self->get_conf('DEBREBUILD');
+	my @debrebuild_command;
+	push @debrebuild_command, $debrebuild;
+	push @debrebuild_command, @{ $self->get_conf('DEBREBUILD_OPTIONS') }
+	  if ($self->get_conf('DEBREBUILD_OPTIONS'));
+	push @debrebuild_command, '--',
+	  $self->get_conf('BUILD_DIR') . "/" . $self->get_buildinfo();
+	$self->get('Host')->run_command({
+		COMMAND    => \@debrebuild_command,
+		ENV_FILTER => ['^TMPDIR$'],
+		PRIORITY   => 0,
+	});
+	my $status = $? >> 8;
+
+  # We must check for Ctrl+C (and other aborting signals) directly after
+  # running the command so that we do not mark the debrebuild run as successful
+  # (the exit status will be zero)
+	$self->check_abort();
+
+	$self->log("\n");
+
+	if ($status == 0) {
+		$self->set('Debrebuild Reason', 'pass');
+	} else {
+		$self->log_error("Debrebuild run failed.\n");
+		return 0;
+	}
+
+	$self->log_info("Debrebuild run was successful.\n");
 	return 1;
 }
 
@@ -3689,6 +3739,8 @@ sub generate_stats {
 	  if $self->get('Piuparts Reason');
 	$self->add_stat('Autopkgtest', $self->get('Autopkgtest Reason'))
 	  if $self->get('Autopkgtest Reason');
+	$self->add_stat('Debrebuild', $self->get('Debrebuild Reason'))
+	  if $self->get('Debrebuild Reason');
 }
 
 sub log_stats {

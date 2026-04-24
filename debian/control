@@ -57,7 +57,7 @@ Depends: libsbuild-perl (= ${source:Version}),
          ${perl:Depends},
          ${shlibs:Depends}
 Recommends: mmdebstrap (>= 1.4.0), sbuild-schroot, dpkg-dev, apt-utils
-Suggests: autopkgtest, piuparts
+Suggests: autopkgtest, piuparts, devscripts
 Description: Tool for building Debian binary packages from Debian sources
  The sbuild suite of programs (buildd and sbuild) are used to build
  binary packages from source packages.  sbuild does the actual package

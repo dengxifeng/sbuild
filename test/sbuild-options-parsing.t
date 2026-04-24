@@ -318,6 +318,15 @@ sub main {
 			}
 		),
 		([
+				'--debrebuild-opts=value1 value2', '--debrebuild-opt=value3',
+				'--debrebuild-opt=value4'
+			],
+			sub {
+				check_option_array_contains($_[0], 'DEBREBUILD_OPTIONS',
+					'value1', 'value2', 'value3', 'value4');
+			}
+		),
+		([
 				'--piuparts-root-args=value1 value2',
 				'--piuparts-root-arg=value3',
 				'--piuparts-root-arg=value4'
