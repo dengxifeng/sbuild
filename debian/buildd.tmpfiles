@@ -1,0 +1,11 @@
+d /var/lib/buildd 2770 buildd buildd -
+d /var/lib/buildd/.ssh 2700 buildd buildd -
+d /var/lib/buildd/build 2770 buildd buildd -
+d /var/lib/buildd/logs 2770 buildd buildd -
+d /var/lib/buildd/mqueue 2770 buildd buildd -
+d /var/lib/buildd/old-logs 2770 buildd buildd -
+d /var/lib/buildd/stats 2770 buildd buildd -
+d /var/lib/buildd/stats/graphs 2770 buildd buildd -
+d /var/lib/buildd/upload 2770 buildd buildd -
+d /var/lib/buildd/upload-security 2770 buildd buildd -
+f /var/lib/buildd/.forward 2640 buildd buildd -

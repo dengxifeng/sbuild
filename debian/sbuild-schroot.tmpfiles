@@ -1,0 +1,5 @@
+d /var/lib/sbuild 2770 sbuild sbuild -
+d /var/lib/sbuild/apt-keys 2770 sbuild sbuild -
+d /var/lib/sbuild/build 2770 sbuild sbuild -
+z /var/lib/sbuild/avg-build-space 0664 sbuild sbuild -
+z /var/lib/sbuild/avg-build-times 0664 sbuild sbuild -

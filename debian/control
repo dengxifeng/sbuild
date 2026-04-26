@@ -9,7 +9,8 @@ Uploaders: Johannes Schauer Marin Rodrigues <josch@debian.org>,
            Michael Stapelberg <stapelberg@debian.org>,
            Christian Kastner <ckk@debian.org>,
            Jochen Sprickerhof <jspricke@debian.org>,
-Build-Depends: debhelper-compat (= 13)
+Build-Depends: debhelper-compat (= 13),
+               dh-sequence-installsysusers,
 Build-Depends-Indep: apt <!nocheck>,
                      dh-python,
                      dh-sequence-python3,
@@ -97,8 +98,7 @@ Description: Deprecated: Convenience script to set up an sbuild environment for 
 
 Package: buildd
 Architecture: all
-Depends: adduser,
-         cron,
+Depends: cron,
          default-mta | mail-transport-agent,
          devscripts,
          dupload,
