@@ -41,6 +41,7 @@ use Dpkg::Version;
 use Dpkg::Deps qw(deps_concat deps_parse);
 use Dpkg::Changelog::Debian;
 use Scalar::Util 'refaddr';
+use Time::Piece;
 
 use MIME::Lite;
 use Term::ANSIColor;
@@ -2711,10 +2712,11 @@ sub build {
 
 	close($clogpipe);
 
-	my $name    = $clog->{Source};
-	my $version = $clog->{Version};
-	my $dists   = $clog->{Distribution};
-	my $urgency = $clog->{Urgency};
+	my $name          = $clog->{Source};
+	my $version       = $clog->{Version};
+	my $dists         = $clog->{Distribution};
+	my $urgency       = $clog->{Urgency};
+	my $changelogdate = $clog->{Date};
 
 	if ($dists ne $self->get_conf('DISTRIBUTION')) {
 		$self->build_log_colour('yellow',
@@ -2794,31 +2796,40 @@ sub build {
 
 			# Earlier implementations used the date of the last changelog
 			# entry for the new entry so that Multi-Arch:same packages would
-			# be co-installable (their shared changelogs had to match). This
-			# is not necessary anymore as binNMU changelogs are now written
-			# into architecture specific paths. Re-using the date of the last
-			# changelog entry has the disadvantage that this will effect
-			# SOURCE_DATE_EPOCH which in turn will make the timestamps of the
-			# files in the new package equal to the last version which can
-			# confuse backup programs.  By using the build date for the new
-			# binNMU changelog timestamp we make sure that the timestamps of
-			# changed files inside the new package advanced in comparison to
-			# the last version.
+			# be co-installable (their shared changelogs had to match). The
+			# particular need was alleviated for changelogs by splitting
+			# binNMU changelogs into architecture-specific paths. However,
+			# the value of SOURCE_DATE_EPOCH is also embedded into various
+			# other files that can be shared, so and dpkg-buildpackage
+			# derives SOURCE_DATE_EPOCH from the changelog. So while the
+			# build time stamp (selected via "now") was used in the interim,
+			# the default now is to compute the a deterministic and strictly
+			# monotonic timestamp from the last sourceful timestamp. Without
+			# strict monotonicity, backup programs could be confused by a
+			# package upgrade retaining the old timestamps with updated
+			# content.
 			#
 			# The timestamp format has to follow Debian Policy §4.4 which is
 			# the same format as `date -R`
 
 			my $date;
-			if (defined $self->get_conf('BIN_NMU_TIMESTAMP')) {
-				if ($self->get_conf('BIN_NMU_TIMESTAMP') =~ /^\+?[1-9]\d*$/) {
-					$date = strftime_c "%a, %d %b %Y %H:%M:%S +0000",
-					  gmtime($self->get_conf('BIN_NMU_TIMESTAMP'));
-				} else {
-					$date = $self->get_conf('BIN_NMU_TIMESTAMP');
-				}
-			} else {
-				$date = strftime_c "%a, %d %b %Y %H:%M:%S +0000",
+			if ($self->get_conf('BIN_NMU_TIMESTAMP') eq 'increment') {
+				my $old_locale = setlocale(LC_TIME);
+				setlocale(LC_TIME, "C.UTF-8");
+				$date = (
+					Time::Piece->strptime(
+						$changelogdate, "%a, %d %b %Y %T %z"
+					) + int($self->get_conf('BIN_NMU_VERSION'))
+				)->strftime("%a, %d %b %Y %T +0000");
+				setlocale(LC_TIME, $old_locale);
+			} elsif ($self->get_conf('BIN_NMU_TIMESTAMP') eq 'now') {
+				$date = strftime_c "%a, %d %b %Y %T +0000",
 				  gmtime($self->get('Pkg Start Time'));
+			} elsif ($self->get_conf('BIN_NMU_TIMESTAMP') =~ /^\+?[1-9]\d*$/) {
+				$date = strftime_c "%a, %d %b %Y %T +0000",
+				  gmtime($self->get_conf('BIN_NMU_TIMESTAMP'));
+			} else {
+				$date = $self->get_conf('BIN_NMU_TIMESTAMP');
 			}
 			print $clogpipe " -- "
 			  . $self->get_conf('MAINTAINER_NAME')
