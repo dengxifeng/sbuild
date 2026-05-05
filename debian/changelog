@@ -1,3 +1,10 @@
+sbuild (0.91.9) unstable; urgency=medium
+
+  [ Helmut Grohne ]
+  * Compute deterministic --binNMU-timestamp by default
+
+ -- Jochen Sprickerhof <jspricke@debian.org>  Tue, 05 May 2026 21:15:24 +0200
+
 sbuild (0.91.8) unstable; urgency=medium
 
   * sbuild-update --update overwrite --no-apt-update (Closes: #1132910)
