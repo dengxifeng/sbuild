@@ -117,9 +117,14 @@ sub get_command_internal {
 	  if ( ($need_chroot && $user ne 'root')
 		|| (!$need_chroot && $user ne $self->get_conf('USERNAME')));
 
+	my $chroot_bin = '/usr/sbin/chroot';
+	if (!-x $chroot_bin && -x '/usr/bin/chroot') {
+		$chroot_bin = '/usr/bin/chroot';
+	}
+
 	push(@cmdline, $self->get_conf('SUDO'))
 	  if (($need_chroot || $need_su) && $user ne 'root');
-	push(@cmdline, '/usr/sbin/chroot', $self->get('Location'))
+	push(@cmdline, $chroot_bin, $self->get('Location'))
 	  if ($need_chroot);
 	push(@cmdline, $self->get_conf('SU'), "$user", '-s')
 	  if ($need_su);
