@@ -1811,6 +1811,14 @@ $external_commands = {
 			  'Also produce a changes file suitable for a source-only upload.',
 			CLI_OPTIONS => ['--source-only-changes']
 		},
+		'BOTH_CHANGES' => {
+			TYPE    => 'BOOL',
+			VARNAME => 'both_changes',
+			GROUP   => 'Build options',
+			DEFAULT => 0,
+			HELP    =>
+'Also produce a changes file referencing both the source and binary artifacts.',
+		},
 		'BUILD_AS_ROOT_WHEN_NEEDED' => {
 			TYPE    => 'BOOL',
 			VARNAME => 'build_as_root_when_needed',
