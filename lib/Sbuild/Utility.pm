@@ -389,53 +389,38 @@ use constant { PER_LINUX32 => 0x0008, };
 
 sub read_subuid_subgid() {
 	my $username = getpwuid $<;
-	my ($subid, $num_subid, $fh);
-	my $n      = -1;
+	my ($fh, $line, $subid, $num_subid);
 	my @result = ();
 
-	if (!-e "/etc/subuid") {
-		printf STDERR "/etc/subuid doesn't exist\n";
-		return;
-	}
-	if (!-r "/etc/subuid") {
-		printf STDERR "/etc/subuid is not readable\n";
-		return;
-	}
-
-	open $fh, "<", "/etc/subuid"
-	  or die "cannot open /etc/subuid for reading: $!";
-	while (my $line = <$fh>) {
-		($n, $subid, $num_subid) = split(/:/, $line, 3);
-		last if ($n eq $username || $n eq $REAL_USER_ID);
-	}
-	close $fh;
-
-	if ($n ne $username && $n ne $REAL_USER_ID) {
-		printf STDERR "No entry for $username in /etc/subuid\n";
+	open $fh, "-|", "getsubids", $username
+	  or die "cannot execute getsubids: $!";
+	$line = <$fh>;
+	unless (close $fh and defined($line)) {
+		printf STDERR "No subuid entry for $username\n";
 		return;
 	}
 
+	(undef, undef, $subid, $num_subid) = split(/ /, $line, 4);
 	push @result, ["u", 0, $subid, $num_subid];
 
-	open $fh, "<", "/etc/subgid"
-	  or die "cannot open /etc/subgid for reading: $!";
-	while (my $line = <$fh>) {
-		($n, $subid, $num_subid) = split(/:/, $line, 3);
-		last if ($n eq $username || $n eq $REAL_USER_ID);
-	}
-	close $fh;
-
-	if ($n ne $username && $n ne $REAL_USER_ID) {
-		printf STDERR "No entry for $username in /etc/subgid\n";
+	open $fh, "-|", "getsubids", "-g", $username
+	  or die "cannot execute getsubids: $!";
+	$line = <$fh>;
+	unless (close $fh and defined($line)) {
+		printf STDERR "No subgid entry for $username\n";
 		return;
 	}
 
+	(undef, undef, $subid, $num_subid) = split(/ /, $line, 4);
 	push @result, ["g", 0, $subid, $num_subid];
 
 	return @result;
 }
 
 sub test_unshare() {
+	if ($OSNAME ne "linux") {
+		return 0;
+	}
 	# we spawn a new per process because if unshare succeeds, we would
 	# otherwise have unshared the sbuild process itself which we don't want
 	my $pid = fork();
@@ -452,7 +437,11 @@ sub test_unshare() {
 	if (($? >> 8) != 0) {
 		printf STDERR "E: unshare failed: $!\n";
 		my $procfile = '/proc/sys/kernel/unprivileged_userns_clone';
-		open(my $fh, '<', $procfile) or die "failed to open $procfile";
+		if (!-e $procfile) {
+			print STDERR "I: $procfile does not exist\n";
+			return 0;
+		}
+		open(my $fh, '<', $procfile) or return 0;
 		chomp(my $content = do { local $/; <$fh> });
 		close($fh);
 		if ($content ne "1") {

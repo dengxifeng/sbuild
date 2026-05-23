@@ -162,8 +162,8 @@ sub purge_extra_packages {
 		$self->log_error("no essential packages found \n");
 		return 0;
 	}
-# the /dev/null prevents acpcud from even looking at external repositories, so all it can do is remove stuff
-# it is also much faster that way
+	# the /dev/null prevents acpcud from even looking at external repositories,
+	# so all it can do is remove stuff it is also much faster that way
 	my (@instd, @rmvd);
 	$self->run_apt(
 		"-yf",

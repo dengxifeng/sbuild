@@ -1,8 +1,54 @@
-sbuild (0.91.5~bpo13+1) trixie-backports; urgency=medium
+sbuild (0.91.9~bpo13+1) trixie-backports; urgency=medium
 
   * Upload to trixie-backports.
 
  -- Jochen Sprickerhof <jspricke@debian.org>  Fri, 19 Dec 2025 08:05:59 +0100
+
+sbuild (0.91.9) unstable; urgency=medium
+
+  [ Helmut Grohne ]
+  * Compute deterministic --binNMU-timestamp by default
+
+ -- Jochen Sprickerhof <jspricke@debian.org>  Tue, 05 May 2026 21:15:24 +0200
+
+sbuild (0.91.8) unstable; urgency=medium
+
+  * sbuild-update --update overwrite --no-apt-update (Closes: #1132910)
+  * Fix automatic suites handling (Closes: #1133265)
+
+ -- Jochen Sprickerhof <jspricke@debian.org>  Tue, 14 Apr 2026 10:24:06 +0200
+
+sbuild (0.91.7) unstable; urgency=medium
+
+  * Fix sbuild-update (Closes: #1132424)
+
+ -- Jochen Sprickerhof <jspricke@debian.org>  Tue, 31 Mar 2026 20:39:11 +0200
+
+sbuild (0.91.6) unstable; urgency=medium
+
+  [ Jochen Sprickerhof ]
+  * Update EXTERNAL_COMMANDS documentation
+  * Fix typo
+  * Support more suites
+  * Reflow comments for proper indention
+  * Undeprecate %SBUILD_CHROOT_DIR
+  * Replace update() by update_archive()
+  * Always honor --no-apt-update.
+    Thanks to mjt for noticing
+
+  [ Ferenc Wágner ]
+  * Fix typo in sbuild.1.in
+
+  [ Tobias Wiese ]
+  * Support subid delegation via /etc/nsswitch.conf
+
+  [ Evgeni Golov ]
+  * map codename-backports-sloppy to codename (Closes: #1125726)
+
+  [ Johannes Schauer Marin Rodrigues ]
+  * Don't die when unshare is not available
+
+ -- Jochen Sprickerhof <jspricke@debian.org>  Mon, 30 Mar 2026 15:04:31 +0200
 
 sbuild (0.91.5) unstable; urgency=medium
 

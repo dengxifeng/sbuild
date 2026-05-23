@@ -41,6 +41,7 @@ use Dpkg::Version;
 use Dpkg::Deps qw(deps_concat deps_parse);
 use Dpkg::Changelog::Debian;
 use Scalar::Util 'refaddr';
+use Time::Piece;
 
 use MIME::Lite;
 use Term::ANSIColor;
@@ -535,9 +536,11 @@ END
 				}
 			}
 		} else {
-# we run mktemp within the chroot instead of using File::Temp::tempdir because the user
-# running sbuild might not have permissions creating a directory in /build. This happens
-# when the chroot was extracted in a different user namespace than the outer user
+			# we run mktemp within the chroot instead of using
+			# File::Temp::tempdir because the user running sbuild might
+			# not have permissions creating a directory in /build.
+			# This happens when the chroot was extracted in a different
+			# user namespace than the outer user
 			$self->check_abort();
 			my $tmpdir = $session->mktemp({
 				TEMPLATE  => "/build/" . $self->get('Package') . '-XXXXXX',
@@ -828,7 +831,7 @@ sub run_chroot_update {
 		# Update APT cache.
 		$self->check_abort();
 		if ($self->get_conf('APT_UPDATE')) {
-			if ($resolver->update()) {
+			if (!$resolver->update_archive(1)) {
 				# Since apt-update was requested specifically, fail on
 				# error when not in buildd mode.
 				if ($self->get_conf('SBUILD_MODE') ne 'buildd') {
@@ -1580,24 +1583,26 @@ sub check_architectures {
 	my $session    = $self->get('Session');
 
 	$self->log_subsection_t("Check architectures", time);
-# Check for cross-arch dependencies
-# parse $build_depends* for explicit :arch and add the foreign arches, as needed
-#
-# This check only looks at the immediate build dependencies. This could
-# fail in a future where a foreign architecture direct build dependency of
-# architecture X depends on another foreign architecture package of
-# architecture Y. Architecture Y would not be added through this check as
-# sbuild will not traverse the dependency graph. Doing so would be very
-# complicated as new architectures would have to be added to a dependency
-# solver like dose3 as the graph is traversed and new architectures are
-# found.
+	# Check for cross-arch dependencies
+	# parse $build_depends* for explicit :arch and add the foreign arches,
+	# as needed
+	#
+	# This check only looks at the immediate build dependencies. This could
+	# fail in a future where a foreign architecture direct build dependency of
+	# architecture X depends on another foreign architecture package of
+	# architecture Y. Architecture Y would not be added through this check as
+	# sbuild will not traverse the dependency graph. Doing so would be very
+	# complicated as new architectures would have to be added to a dependency
+	# solver like dose3 as the graph is traversed and new architectures are
+	# found.
 	sub get_explicit_arches {
 		my $visited_deps = pop;
 		my @deps         = @_;
 
 		my %set;
 		for my $dep (@deps) {
-		   # Break any recursion in the deps data structure (is this overkill?)
+			# Break any recursion in the deps data structure
+			# (is this overkill?)
 			next if !defined $dep;
 			my $id = ref($dep) ? refaddr($dep) : "str:$dep";
 			next if $visited_deps->{$id};
@@ -1847,10 +1852,10 @@ sub run_external_commands {
 		$self->log_subsection_t("Generic Build Failed Commands", time);
 		$chroot = 1;
 	} elsif ($stage eq "starting-build-commands") {
-		$self->log_subsection_t("Starting Timed Build Commands", time);
+		$self->log_subsection_t("Starting Time Build Commands", time);
 		$chroot = 1;
 	} elsif ($stage eq "finished-build-commands") {
-		$self->log_subsection_t("Finished Timed Build Commands", time);
+		$self->log_subsection_t("Finished Time Build Commands", time);
 		$chroot = 1;
 	} elsif ($stage eq "chroot-cleanup-commands") {
 		$self->log_subsection_t("Chroot Cleanup Commands", time);
@@ -1934,11 +1939,6 @@ sub run_external_commands {
 
 		my $substitute = sub {
 			foreach (@_) {
-				if (/\%SBUILD_CHROOT_DIR/ || /\%r/) {
-					$self->log_warning(
-"The %SBUILD_CHROOT_DIR and %r percentage escapes are deprecated and should not be used anymore. Please use %SBUILD_CHROOT_EXEC or %e instead."
-					);
-				}
 				s{
 		     # Match a percent followed by a valid keyword
 		     \%($keyword_pat)
@@ -2712,10 +2712,11 @@ sub build {
 
 	close($clogpipe);
 
-	my $name    = $clog->{Source};
-	my $version = $clog->{Version};
-	my $dists   = $clog->{Distribution};
-	my $urgency = $clog->{Urgency};
+	my $name          = $clog->{Source};
+	my $version       = $clog->{Version};
+	my $dists         = $clog->{Distribution};
+	my $urgency       = $clog->{Urgency};
+	my $changelogdate = $clog->{Date};
 
 	if ($dists ne $self->get_conf('DISTRIBUTION')) {
 		$self->build_log_colour('yellow',
@@ -2795,31 +2796,40 @@ sub build {
 
 			# Earlier implementations used the date of the last changelog
 			# entry for the new entry so that Multi-Arch:same packages would
-			# be co-installable (their shared changelogs had to match). This
-			# is not necessary anymore as binNMU changelogs are now written
-			# into architecture specific paths. Re-using the date of the last
-			# changelog entry has the disadvantage that this will effect
-			# SOURCE_DATE_EPOCH which in turn will make the timestamps of the
-			# files in the new package equal to the last version which can
-			# confuse backup programs.  By using the build date for the new
-			# binNMU changelog timestamp we make sure that the timestamps of
-			# changed files inside the new package advanced in comparison to
-			# the last version.
+			# be co-installable (their shared changelogs had to match). The
+			# particular need was alleviated for changelogs by splitting
+			# binNMU changelogs into architecture-specific paths. However,
+			# the value of SOURCE_DATE_EPOCH is also embedded into various
+			# other files that can be shared, so and dpkg-buildpackage
+			# derives SOURCE_DATE_EPOCH from the changelog. So while the
+			# build time stamp (selected via "now") was used in the interim,
+			# the default now is to compute the a deterministic and strictly
+			# monotonic timestamp from the last sourceful timestamp. Without
+			# strict monotonicity, backup programs could be confused by a
+			# package upgrade retaining the old timestamps with updated
+			# content.
 			#
 			# The timestamp format has to follow Debian Policy §4.4 which is
 			# the same format as `date -R`
 
 			my $date;
-			if (defined $self->get_conf('BIN_NMU_TIMESTAMP')) {
-				if ($self->get_conf('BIN_NMU_TIMESTAMP') =~ /^\+?[1-9]\d*$/) {
-					$date = strftime_c "%a, %d %b %Y %H:%M:%S +0000",
-					  gmtime($self->get_conf('BIN_NMU_TIMESTAMP'));
-				} else {
-					$date = $self->get_conf('BIN_NMU_TIMESTAMP');
-				}
-			} else {
-				$date = strftime_c "%a, %d %b %Y %H:%M:%S +0000",
+			if ($self->get_conf('BIN_NMU_TIMESTAMP') eq 'increment') {
+				my $old_locale = setlocale(LC_TIME);
+				setlocale(LC_TIME, "C.UTF-8");
+				$date = (
+					Time::Piece->strptime(
+						$changelogdate, "%a, %d %b %Y %T %z"
+					) + int($self->get_conf('BIN_NMU_VERSION'))
+				)->strftime("%a, %d %b %Y %T +0000");
+				setlocale(LC_TIME, $old_locale);
+			} elsif ($self->get_conf('BIN_NMU_TIMESTAMP') eq 'now') {
+				$date = strftime_c "%a, %d %b %Y %T +0000",
 				  gmtime($self->get('Pkg Start Time'));
+			} elsif ($self->get_conf('BIN_NMU_TIMESTAMP') =~ /^\+?[1-9]\d*$/) {
+				$date = strftime_c "%a, %d %b %Y %T +0000",
+				  gmtime($self->get_conf('BIN_NMU_TIMESTAMP'));
+			} else {
+				$date = $self->get_conf('BIN_NMU_TIMESTAMP');
 			}
 			print $clogpipe " -- "
 			  . $self->get_conf('MAINTAINER_NAME')

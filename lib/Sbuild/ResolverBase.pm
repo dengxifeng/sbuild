@@ -184,8 +184,8 @@ sub setup {
 		print $F "Dir \"$chroot_dir\";\n";
 	}
 
-# The cross build profile indicates that we cannot run host architecture binaries.
-# In that case, forbid installing host architecture binaries.
+	# The cross build profile indicates that we cannot run host architecture
+	# binaries. In that case, forbid installing host architecture binaries.
 	if (grep { $_ eq 'cross' }
 		(split /\s+/, $self->get_conf('BUILD_PROFILES'))) {
 		my $host_arch = $self->get_conf('HOST_ARCH');
@@ -526,10 +526,10 @@ sub setup {
 
 	}
 
-# We have to do this early so that we can setup log filtering for the RESOLVERDIR
-# We only set it up, if 'Build Dir' was set. It is not when the resolver
-# is used by sbuild-createchroot, for example.
-#Prepare a path to build a dummy package containing our deps:
+	# We have to do this early so that we can setup log filtering for the
+	# RESOLVERDIR We only set it up, if 'Build Dir' was set. It is not when the
+	# resolver is used by sbuild-createchroot, for example.
+	# Prepare a path to build a dummy package containing our deps:
 	if (  !defined $self->get('Dummy package path')
 		&& defined $self->get('Build Dir')) {
 		my $tmpdir = $session->mktemp({
@@ -687,23 +687,16 @@ sub cleanup {
 	$self->cleanup_foreign_architectures();
 }
 
-sub update {
-	my $self = shift;
-
-	$self->run_apt_command({
-		COMMAND => [$self->get_conf('APT_GET'), 'update'],
-		ENV     => { 'DEBIAN_FRONTEND' => 'noninteractive' },
-		USER    => 'root',
-		DIR     => '/'
-	});
-	return $?;
-}
-
 sub update_archive {
 	my $self       = shift;
 	my $apt_update = shift;
 
 	if ($apt_update) {
+		if (!$self->get_conf('APT_UPDATE')) {
+			print STDERR "I: skipping apt update as requested\n";
+			return 1;
+		}
+
 		# Update with apt-get; causes complete archive update
 		$self->run_apt_command({
 			COMMAND => [$self->get_conf('APT_GET'), 'update'],
@@ -1459,8 +1452,9 @@ EOF
 		}
 	}
 
-# Now build the package:
-# NO_PKG_MANGLE=1 disables https://launchpad.net/pkgbinarymangler (only used on Ubuntu)
+	# Now build the package:
+	# NO_PKG_MANGLE=1 disables https://launchpad.net/pkgbinarymangler
+	# (only used on Ubuntu)
 	my @command = ('env', 'NO_PKG_MANGLE=1', 'dpkg-deb');
 
 	# --root-owner-group was added in 1.19.0
