@@ -389,29 +389,47 @@ use constant { PER_LINUX32 => 0x0008, };
 
 sub read_subuid_subgid() {
 	my $username = getpwuid $<;
-	my ($fh, $line, $subid, $num_subid);
+	my ($subid, $num_subid, $fh);
+	my $n      = -1;
 	my @result = ();
 
-	open $fh, "-|", "getsubids", $username
-	  or die "cannot execute getsubids: $!";
-	$line = <$fh>;
-	unless (close $fh and defined($line)) {
-		printf STDERR "No subuid entry for $username\n";
+	if (!-e "/etc/subuid") {
+		printf STDERR "/etc/subuid doesn't exist\n";
+		return;
+	}
+	if (!-r "/etc/subuid") {
+		printf STDERR "/etc/subuid is not readable\n";
 		return;
 	}
 
-	(undef, undef, $subid, $num_subid) = split(/ /, $line, 4);
+	open $fh, "<", "/etc/subuid"
+	  or die "cannot open /etc/subuid for reading: $!";
+	while (my $line = <$fh>) {
+		($n, $subid, $num_subid) = split(/:/, $line, 3);
+		last if ($n eq $username || $n eq $REAL_USER_ID);
+	}
+	close $fh;
+
+	if ($n ne $username && $n ne $REAL_USER_ID) {
+		printf STDERR "No entry for $username in /etc/subuid\n";
+		return;
+	}
+
 	push @result, ["u", 0, $subid, $num_subid];
 
-	open $fh, "-|", "getsubids", "-g", $username
-	  or die "cannot execute getsubids: $!";
-	$line = <$fh>;
-	unless (close $fh and defined($line)) {
-		printf STDERR "No subgid entry for $username\n";
+	open $fh, "<", "/etc/subgid"
+	  or die "cannot open /etc/subgid for reading: $!";
+	while (my $line = <$fh>) {
+		($n, $subid, $num_subid) = split(/:/, $line, 3);
+		last if ($n eq $username || $n eq $REAL_USER_ID);
+	}
+	close $fh;
+
+	if ($n ne $username && $n ne $REAL_USER_ID) {
+		printf STDERR "No entry for $username in /etc/subgid\n";
 		return;
 	}
 
-	(undef, undef, $subid, $num_subid) = split(/ /, $line, 4);
 	push @result, ["g", 0, $subid, $num_subid];
 
 	return @result;
