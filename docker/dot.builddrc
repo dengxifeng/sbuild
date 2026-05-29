@@ -1,0 +1,10 @@
+$distributions = [
+	{
+		dist_name => ["jazzy"],
+		built_architecture => "amd64",
+		wanna_build_ssh_host => "10.0.90.56",
+		wanna_build_ssh_user => "wbadm",
+		wanna_build_ssh_options => ["-p", "2222"],
+		wanna_build_db_user => "wbadm",
+	},
+];
